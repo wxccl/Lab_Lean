@@ -1,0 +1,9 @@
+{
+  "schema_version": 1,
+  "sha256": {
+    "target": "0a71b94b7f71786978aa8adfd318f750d45024cc4a7d4972208ac34918afe27c",
+    "trace": "3aeace054a06701b6330d89fe869a2e2d55a4c223fddfc34af46abc104235bf7",
+    "calibration": "bbfdb40ac8715ef2e2e6cf847e99d3f53a62dc24730083c498f8a66fc21a8974",
+    "readout": "80c738d8866a3ec2cd6edee11863cb1411366e1114339c22ca114fc27ec72f4d"
+  }
+}

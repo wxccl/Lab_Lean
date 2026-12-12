@@ -38,3 +38,5 @@ example : ¬ (0 ≤ (31 : Int) ∧ 0 < (99 : Int) ∧ (99 : Int) ≤ 101 ∧
 #print axioms Drive.phaseExample
 #print axioms Drive.phaseWrongSign
 #print axioms Drive.rabiExposureExample
+#print axioms Parity.range
+#print axioms Parity.flip_bound

@@ -42,3 +42,4 @@ jobs:
       - run: python ci/demo.py --out results-ci
       - run: python tests/fixtures/workflow/run_acceptance.py results-batch-ci
       - run: python ci/science_demo.py results-science-ci
+      - run: python ci/gps_demo.py results-gps-ci

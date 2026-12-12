@@ -16,3 +16,7 @@ srcDir = "src/lab/science/resources"
 [[lean_lib]]
 name = "Drive"
 srcDir = "src/lab/science/resources"
+
+[[lean_lib]]
+name = "Parity"
+srcDir = "src/lab/science/resources"

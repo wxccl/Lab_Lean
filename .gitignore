@@ -6,6 +6,7 @@
 *.batch-report/
 *.science-report/
 /results-science-ci/
+/results-gps-ci/
 /dist/
 /build/
 *.egg-info/

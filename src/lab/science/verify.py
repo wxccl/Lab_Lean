@@ -41,6 +41,9 @@ def evaluate_science(case_file: Path, project: dict):
             or project.get("profile")!="science-v1"):
         raise ValueError("科学核验需要 science-v1 JSON 文件")
     kind = project.get("kind")
+    if kind == "gps-wigner":
+        from .refinement import evaluate_gps
+        return evaluate_gps(case_file,project.get("spec"))
     if not isinstance(kind,str) or kind not in CASES or not isinstance(project.get("spec"),dict):
         raise ValueError("科学案例类型或 spec 无效")
     if "label" in project and not isinstance(project["label"],str):

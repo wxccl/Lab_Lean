@@ -1,0 +1,96 @@
+{
+  "schema_version": 1,
+  "tick_ns": 1000000,
+  "total_atoms": 2,
+  "manifold": "F1",
+  "operations": [
+    {
+      "id": "SM",
+      "modes": [
+        "P",
+        "S",
+        "H"
+      ],
+      "start_tick": 2,
+      "end_tick": 3,
+      "exchange_action_rad": "58753055/74806713",
+      "phase_turns": 0
+    },
+    {
+      "id": "MW1",
+      "modes": [
+        "S",
+        "A"
+      ],
+      "start_tick": 5,
+      "end_tick": 6,
+      "angle_turns": "1/2",
+      "phase_turns": 0
+    },
+    {
+      "id": "MW2",
+      "modes": [
+        "A",
+        "H"
+      ],
+      "start_tick": 8,
+      "end_tick": 9,
+      "angle_turns": "1/2",
+      "phase_turns": 0
+    },
+    {
+      "id": "MW3",
+      "modes": [
+        "P",
+        "A"
+      ],
+      "start_tick": 11,
+      "end_tick": 12,
+      "angle_turns": "1/6",
+      "phase_turns": "1/8"
+    },
+    {
+      "id": "MW4",
+      "modes": [
+        "A",
+        "S"
+      ],
+      "start_tick": 14,
+      "end_tick": 15,
+      "angle_turns": "1/2",
+      "phase_turns": 0
+    },
+    {
+      "id": "CLEAR",
+      "modes": [
+        "A",
+        "B+",
+        "B-"
+      ],
+      "start_tick": 17,
+      "end_tick": 18
+    },
+    {
+      "id": "READ",
+      "modes": [
+        "P",
+        "S"
+      ],
+      "start_tick": 20,
+      "end_tick": 21,
+      "angle_turns": 0,
+      "phase_turns": 0
+    }
+  ],
+  "readout": {
+    "kernel": "finite-spin-rotated-parity",
+    "herald_mode": "H",
+    "signal_mode": "S",
+    "herald_count": 1,
+    "min_herald_mass": "1/10",
+    "parity_tolerance": "1/100",
+    "herald_fraction_tolerance": "1/100",
+    "numeric_tolerance": "1/10000000000",
+    "joint_tolerance": "1/100"
+  }
+}

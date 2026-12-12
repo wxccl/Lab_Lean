@@ -11,6 +11,7 @@ DRIVE_TYPES = {
 }
 CERT_TYPE = "LabLean.Certificates.Valid"
 RELATIVE_TYPE = "LabLean.Certificates.RelativeRow"
+PARITY_TYPE = "LabLean.Parity.CountClaim"
 
 
 def _ints(values, count):
@@ -32,6 +33,12 @@ def _instance(payload):
         if negated:
             proposition = f"¬ ({proposition})"
         statement = f"theorem obligation : {proposition} := by decide"
+    elif template == "Parity.lean" and declaration == PARITY_TYPE and not negated:
+        args = _ints(payload["arguments"], 5)
+        num,den = (f"({x} : Int)" for x in payload["arguments"][2:4])
+        statement = (f"theorem obligation : {PARITY_TYPE} {args} ∧ "
+                     f"(-{den} ≤ {num} ∧ {num} ≤ {den}) :=\n"
+                     f"  ⟨by decide, LabLean.Parity.range {args} (by decide)⟩")
     elif template == "Certificates.lean" and declaration in {CERT_TYPE,RELATIVE_TYPE} and not negated:
         args = _ints(payload["arguments"], 4)
         relative = declaration == RELATIVE_TYPE

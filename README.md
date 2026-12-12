@@ -81,6 +81,14 @@ lab check examples/spin_exchange/t2-peak.json
 
 W25–W31 增加 Rabi、Ramsey 和 Spinmixing 的公开案例、数值证书、仪器区间与虚拟标定核验。报告给出模型与论域，并保存具体 Lean 证明源码及反例。见 [科学模型与证书核验](docs/SCIENCE.md)。
 
+## Spinmixing、GPS 与 Wigner 条件读出
+
+```text
+lab check examples/gps_wigner/nominal/case.json
+```
+
+W32–W34 对照独立冻结的理论目标、事件侧车、设备标定与联合计数。首个失配指向对应的原始门沿、寄存器字段或观测条件。见 [GPS 与条件读出核验](docs/GPS-WIGNER.md)。
+
 ## 复测
 
 ```text

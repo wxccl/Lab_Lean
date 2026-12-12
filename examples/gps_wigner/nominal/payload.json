@@ -1,0 +1,166 @@
+{
+  "schema_version": 1,
+  "profile_revision": "synth-r1",
+  "tick_ns": 1000000,
+  "epoch_tick": 0,
+  "prepared_total": 2,
+  "manifold": "F1",
+  "events": [
+    {
+      "tick": 1,
+      "channel": "box7",
+      "kind": "amplitude_word",
+      "value": 1
+    },
+    {
+      "tick": 1,
+      "channel": "box7",
+      "kind": "phase_word",
+      "value": 0
+    },
+    {
+      "tick": 2,
+      "channel": "box7",
+      "kind": "gate",
+      "value": true
+    },
+    {
+      "tick": 3,
+      "channel": "box7",
+      "kind": "gate",
+      "value": false
+    },
+    {
+      "tick": 4,
+      "channel": "c04",
+      "kind": "amplitude_word",
+      "value": 1
+    },
+    {
+      "tick": 4,
+      "channel": "c04",
+      "kind": "phase_word",
+      "value": 0
+    },
+    {
+      "tick": 5,
+      "channel": "c04",
+      "kind": "gate",
+      "value": true
+    },
+    {
+      "tick": 6,
+      "channel": "c04",
+      "kind": "gate",
+      "value": false
+    },
+    {
+      "tick": 7,
+      "channel": "c19",
+      "kind": "amplitude_word",
+      "value": 1
+    },
+    {
+      "tick": 7,
+      "channel": "c19",
+      "kind": "phase_word",
+      "value": 0
+    },
+    {
+      "tick": 8,
+      "channel": "c19",
+      "kind": "gate",
+      "value": true
+    },
+    {
+      "tick": 9,
+      "channel": "c19",
+      "kind": "gate",
+      "value": false
+    },
+    {
+      "tick": 10,
+      "channel": "c02",
+      "kind": "amplitude_word",
+      "value": 1
+    },
+    {
+      "tick": 10,
+      "channel": "c02",
+      "kind": "phase_word",
+      "value": 32
+    },
+    {
+      "tick": 11,
+      "channel": "c02",
+      "kind": "gate",
+      "value": true
+    },
+    {
+      "tick": 12,
+      "channel": "c02",
+      "kind": "gate",
+      "value": false
+    },
+    {
+      "tick": 13,
+      "channel": "c21",
+      "kind": "amplitude_word",
+      "value": 1
+    },
+    {
+      "tick": 13,
+      "channel": "c21",
+      "kind": "phase_word",
+      "value": 0
+    },
+    {
+      "tick": 14,
+      "channel": "c21",
+      "kind": "gate",
+      "value": true
+    },
+    {
+      "tick": 15,
+      "channel": "c21",
+      "kind": "gate",
+      "value": false
+    },
+    {
+      "tick": 17,
+      "channel": "purge",
+      "kind": "gate",
+      "value": true
+    },
+    {
+      "tick": 18,
+      "channel": "purge",
+      "kind": "gate",
+      "value": false
+    },
+    {
+      "tick": 19,
+      "channel": "camera_rf",
+      "kind": "amplitude_word",
+      "value": 0
+    },
+    {
+      "tick": 19,
+      "channel": "camera_rf",
+      "kind": "phase_word",
+      "value": 0
+    },
+    {
+      "tick": 20,
+      "channel": "camera_rf",
+      "kind": "gate",
+      "value": true
+    },
+    {
+      "tick": 21,
+      "channel": "camera_rf",
+      "kind": "gate",
+      "value": false
+    }
+  ]
+}

@@ -2,3 +2,4 @@
 *.h5 binary
 *.hdf5 binary
 *.hdf binary
+examples/gps_wigner/**/*.json text eol=lf

@@ -1,0 +1,20 @@
+{
+  "nominal": {"status": "PASS", "proof": true},
+  "rotated-readout": {"status": "PASS", "proof": true},
+  "swapped-hs": {"status": "FAIL"},
+  "one-tick": {"status": "FAIL"},
+  "phase-sign": {"status": "FAIL", "proof": true},
+  "target-angle": {"status": "FAIL"},
+  "wrong-manifold": {"status": "FAIL"},
+  "wrong-pump-count": {"status": "FAIL"},
+  "phase-wrap": {"status": "PASS", "proof": true},
+  "missing-calibration": {"status": "UNKNOWN"},
+  "overlap": {"status": "UNKNOWN"},
+  "empty-herald": {"status": "UNKNOWN"},
+  "kernel-confusion": {"status": "UNKNOWN"},
+  "observable-mismatch": {"status": "FAIL"},
+  "joint-only-mismatch": {"status": "FAIL"},
+  "stale-lock": {"status": "UNKNOWN"},
+  "unpaired-readout": {"status": "UNKNOWN"},
+  "field": {"status": "UNKNOWN"}
+}

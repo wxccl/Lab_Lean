@@ -1,0 +1,100 @@
+{
+  "schema_version": 1,
+  "profile_revision": "synth-r1",
+  "tick_ns": 1000000,
+  "valid_ticks": [
+    0,
+    100
+  ],
+  "channels": {
+    "box7": {
+      "operation": "SM",
+      "modes": [
+        "P",
+        "S",
+        "H"
+      ],
+      "gain_rad_per_second_per_word": "58753055000/74806713",
+      "phase_modulus": 256,
+      "phase_sign": 1,
+      "reference": "lo",
+      "setup_ticks": 0
+    },
+    "c04": {
+      "operation": "MW1",
+      "modes": [
+        "S",
+        "A"
+      ],
+      "gain_hz_per_word": 500,
+      "phase_modulus": 256,
+      "phase_sign": 1,
+      "reference": "lo",
+      "setup_ticks": 0
+    },
+    "c19": {
+      "operation": "MW2",
+      "modes": [
+        "A",
+        "H"
+      ],
+      "gain_hz_per_word": 500,
+      "phase_modulus": 256,
+      "phase_sign": 1,
+      "reference": "lo",
+      "setup_ticks": 0
+    },
+    "c02": {
+      "operation": "MW3",
+      "modes": [
+        "P",
+        "A"
+      ],
+      "gain_hz_per_word": "500/3",
+      "phase_modulus": 256,
+      "phase_sign": 1,
+      "reference": "lo",
+      "setup_ticks": 0
+    },
+    "c21": {
+      "operation": "MW4",
+      "modes": [
+        "A",
+        "S"
+      ],
+      "gain_hz_per_word": 500,
+      "phase_modulus": 256,
+      "phase_sign": 1,
+      "reference": "lo",
+      "setup_ticks": 0
+    },
+    "camera_rf": {
+      "operation": "READ",
+      "modes": [
+        "P",
+        "S"
+      ],
+      "gain_hz_per_word": 500,
+      "phase_modulus": 256,
+      "phase_sign": 1,
+      "reference": "lo",
+      "setup_ticks": 0
+    },
+    "purge": {
+      "operation": "CLEAR",
+      "modes": [
+        "A",
+        "B+",
+        "B-"
+      ],
+      "setup_ticks": 0
+    }
+  },
+  "references": {
+    "lo": {
+      "origin_turns": 0,
+      "drift_hz": 0,
+      "mode": "pulse-latched"
+    }
+  }
+}

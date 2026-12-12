@@ -1,0 +1,13 @@
+{
+  "schema_version": 1,
+  "profile": "science-v1",
+  "kind": "gps-wigner",
+  "spec": {
+    "mode": "synthetic",
+    "target": "target.json",
+    "trace": "payload.json",
+    "calibration": "calibration.json",
+    "readout": "readout.json",
+    "lock": "lock.json"
+  }
+}

@@ -1,0 +1,37 @@
+{
+  "schema_version": 1,
+  "trace_sha256": "3aeace054a06701b6330d89fe869a2e2d55a4c223fddfc34af46abc104235bf7",
+  "kernel": "finite-spin-rotated-parity",
+  "herald_mode": "H",
+  "signal_mode": "S",
+  "herald_count": 1,
+  "joint_counts": [
+    {
+      "H": 0,
+      "S": 0,
+      "count": 900
+    },
+    {
+      "H": 0,
+      "S": 1,
+      "count": 600
+    },
+    {
+      "H": 0,
+      "S": 2,
+      "count": 100
+    },
+    {
+      "H": 1,
+      "S": 0,
+      "count": 400
+    },
+    {
+      "H": 1,
+      "S": 1,
+      "count": 1200
+    }
+  ],
+  "classification_flips": 0,
+  "min_herald_count": 1
+}
