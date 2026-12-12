@@ -100,6 +100,7 @@ dl{{display:grid;grid-template-columns:auto 1fr;gap:.35rem 1rem}}dd{{margin:0;ov
 </style>
 <main><h1>LabLean 核验报告</h1>
 <p>{esc(report["overall"])} · {esc(report["checked_scope"])} · 退出码 {esc(report["exit_code"])}</p>
+<p>{esc(report.get("scope", "离线输入、受支持的时序和模型"))}</p>
 <p>范围覆盖离线输入、受支持的时序和模型。真实测量状态见 EMP-001。</p>
 {"".join(sections)}</main></html>
 """
@@ -121,6 +122,8 @@ def format_location(report: dict, location: dict) -> str:
         return f'{path}:{location["line"]}{column}'
     if "page" in location:
         return f'{path} 第 {location["page"]} 页'
+    if "span" in location:
+        return f'{path} · {location["span"]}'
     return path
 
 

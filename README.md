@@ -1,10 +1,10 @@
 # Lab_Lean
 
-将论文片段或 Labscript 请求时序整理成形式化项目，再以固定的证明与检查规则验证。当前版本实现 W01–W14 的合成共振方脉冲流程。
+将论文片段或 Labscript 请求时序整理成形式化项目，再以固定的证明与检查规则验证。W01–W14 提供合成共振方脉冲流程。W15–W22 增加 Suite 编译载荷配对、独立解码与首个失配定位。
 
 ## 安装
 
-需要 Python 3.10+ 和 `lean-toolchain` 所指定的 Lean 4.36.0。先在仓库根目录安装已固定依赖，再使用 `lab`。Lean 默认从 PATH 查找。也可将环境变量 `LAB_LEAN_BIN` 指到可信的同版本可执行文件。
+需要 Python 3.10–3.12 和 `lean-toolchain` 所指定的 Lean 4.36.0。先在仓库根目录安装已固定依赖，再使用 `lab`。Lean 默认从 PATH 查找。也可将环境变量 `LAB_LEAN_BIN` 指到可信的同版本可执行文件。
 
 ```text
 python -m pip install .
@@ -53,8 +53,16 @@ gate.go_low(40 * tick)
 
 - 目标、π 时间和请求沿均有独立来源定位。文件摘要标识内容版本。检查每次重新抽取来源，重算目标与请求。
 - 首版可核验该目标和有界 π 时间在共振固定轴方波模型下的角度关系。Lean 证明使用固定目标区间与受信代码，场地标定真值及该近似的实际有效性需要外部证据。
-- PDF 提取使用有限语法，时序分析用 AST。工程生成和检查可离线运行。通用论文语义抽取、AI 接入、HDF5、设备时钟、AWG 相位、Spinmixing、GPS、Wigner 和历史测量属于后续工作。
-- 可检查目标与请求的关系。Suite 编译载荷和真实设备轨迹不在本版通过范围。报告保留未做的经验检验。
+- PDF 提取使用有限语法，时序分析用 AST。工程生成和检查可离线运行。通用论文语义抽取、AI 接入、Spinmixing、完整 GPS、Wigner 和历史测量属于后续工作。
+- 目标与请求的关系、受支持的 Suite 编译载荷、真实设备轨迹分开核验。报告保留经验检验状态。
+
+## 只读核验 Suite 编译 HDF5
+
+```text
+lab check request.py --shot shot.h5 --suite-profile profile.json --globals expanded.json --out report
+```
+
+核验先配对源码、已展开参数、连接表和版本。配对后才从 Prawn 时钟和 NI 载荷重建事件，与独立提取的源请求比较。缺少证据时报告缺口。支持矩阵及复现步骤见 [Suite 编译载荷核验](docs/SUITE.md)。
 
 ## 复测
 

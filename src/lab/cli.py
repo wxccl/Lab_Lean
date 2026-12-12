@@ -25,6 +25,12 @@ def _arguments(argv):
     check.add_argument("--only", metavar="CLAIM_ID")
     check.add_argument("--explain", metavar="CLAIM_ID")
     check.add_argument("--json", action="store_true", dest="json_output")
+    check.add_argument("--shot", type=Path, help="historical Suite HDF5 for a Python input")
+    check.add_argument("--suite-profile", type=Path, help="independent Suite device profile")
+    check.add_argument("--globals", type=Path, dest="run_globals",
+                       help="independently frozen expanded values, JSON or HDF5")
+    check.add_argument("--connection", type=Path, help="independent Suite connection-table HDF5")
+    check.add_argument("--out", type=Path, help="local report directory for a Suite check")
     return parser.parse_args(argv)
 
 
@@ -185,6 +191,48 @@ def _check(args):
     return report["exit_code"]
 
 
+def _check_suite(args):
+    from .check.report import terminal, write_report
+    from .suite.verify import evaluate_suite
+
+    source = args.project.expanduser().absolute()
+    destination = (args.out or (Path.cwd() / (source.stem + ".suite-report"))).expanduser().absolute()
+    report_path = None
+    try:
+        if args.only:
+            raise ValueError("Suite 核验需检查完整配对链。可用 --explain 展开单项诊断")
+        if source.suffix.lower() != ".py":
+            raise ValueError("Suite 核验的入口应为 Python 时序文件")
+        # Never direct output to the UNC input share or through an NTFS redirect.
+        if (str(destination).startswith(("\\\\","//")) or
+                any(_link(part) for part in (destination,*destination.parents))):
+            raise ValueError("请选择本地实际目录作为 --out")
+        if destination in {p.expanduser().absolute() for p in
+                           (source,args.shot,args.suite_profile,args.run_globals,args.connection)
+                           if p is not None}:
+            raise ValueError("报告目录不能覆盖输入")
+        report_path = destination
+        report = evaluate_suite(source, shot_path=args.shot, profile_path=args.suite_profile,
+                                globals_path=args.run_globals, connection_path=args.connection)
+    except (ValueError, OSError) as exc:
+        report = _fault("INVALID", str(exc), item="SUITE-INPUT")
+    except Exception as exc:
+        report = _fault("ERROR", f"Suite 检查器发生 {type(exc).__name__}", item="SUITE-INPUT")
+    if report_path is not None:
+        try:
+            _persist_report(write_report, report_path, report)
+        except (OSError, ValueError) as exc:
+            report = _fault("ERROR", f"无法写入本次报告。{exc}", item="SUITE-INPUT")
+            report_path = None
+    if args.json_output:
+        print(json.dumps(report,ensure_ascii=False,allow_nan=False))
+    else:
+        print(terminal(report,args.explain))
+        if report_path:
+            print(f"报告  {report_path / 'index.html'}")
+    return report["exit_code"]
+
+
 def main(argv=None):
     # Explicitly choose UTF-8 for redirected output on PowerShell and CI.
     for stream in (sys.stdout, sys.stderr):
@@ -192,6 +240,9 @@ def main(argv=None):
             stream.reconfigure(encoding="utf-8")
     args = _arguments(argv)
     if args.command == "check":
+        if args.project.suffix.lower()==".py" or any((args.shot,args.suite_profile,args.run_globals,
+                                                      args.connection,args.out)):
+            return _check_suite(args)
         return _check(args)
     try:
         return _formalize(args)
