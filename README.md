@@ -64,6 +64,14 @@ lab check request.py --shot shot.h5 --suite-profile profile.json --globals expan
 
 核验先配对源码、已展开参数、连接表和版本。配对后才从 Prawn 时钟和 NI 载荷重建事件，与独立提取的源请求比较。缺少证据时报告缺口。支持矩阵及复现步骤见 [Suite 编译载荷核验](docs/SUITE.md)。
 
+## 批次准入与排程
+
+```text
+lab check tests/fixtures/workflow/healthy.json
+```
+
+W23–W24 对声明的批次分支检查预热、标定有效窗、重试、漂移以及设备调度。报告可显示最短违规路径和首个资源冲突。模型格式与复现见 [批次准入与资源调度](docs/WORKFLOW.md)。
+
 ## 复测
 
 ```text

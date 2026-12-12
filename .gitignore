@@ -2,6 +2,8 @@
 /.venv/
 /results/
 /results-ci/
+/results-batch-ci/
+*.batch-report/
 /dist/
 /build/
 *.egg-info/

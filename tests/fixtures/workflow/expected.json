@@ -1,0 +1,8 @@
+{
+  "healthy": {"code": 0, "overall": "PASS"},
+  "retry-exhausted-acquires": {"code": 1, "overall": "FAIL", "finding": "BATCH-001", "finding_status": "FAIL"},
+  "calibration-expires": {"code": 1, "overall": "FAIL", "finding": "BATCH-001", "finding_status": "FAIL"},
+  "parallel-conflict": {"code": 1, "overall": "FAIL", "finding": "RESOURCE-001", "finding_status": "FAIL"},
+  "missing-recovery": {"code": 2, "overall": "UNKNOWN", "finding": "RESOURCE-001", "finding_status": "UNKNOWN"},
+  "state-limit": {"code": 2, "overall": "UNKNOWN", "finding": "BATCH-001", "finding_status": "UNKNOWN"}
+}

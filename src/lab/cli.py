@@ -30,7 +30,7 @@ def _arguments(argv):
     check.add_argument("--globals", type=Path, dest="run_globals",
                        help="independently frozen expanded values, JSON or HDF5")
     check.add_argument("--connection", type=Path, help="independent Suite connection-table HDF5")
-    check.add_argument("--out", type=Path, help="local report directory for a Suite check")
+    check.add_argument("--out", type=Path, help="local report directory for a Suite or batch check")
     return parser.parse_args(argv)
 
 
@@ -233,6 +233,43 @@ def _check_suite(args):
     return report["exit_code"]
 
 
+def _check_batch(args):
+    from .check.report import terminal, write_report
+    from .workflow.verify import evaluate_workflow
+
+    source = args.project.expanduser().absolute()
+    destination = (args.out or (Path.cwd() / (source.stem + ".batch-report"))).expanduser().absolute()
+    report_path = None
+    try:
+        if any((args.shot,args.run_globals,args.connection,args.only)):
+            raise ValueError("批次使用 JSON 输入。请在批次内绑定 shot 请求，用 --explain 展开诊断")
+        if _link(source) or args.suite_profile and _link(args.suite_profile):
+            raise ValueError("批次输入需要实际文件")
+        if destination.resolve() in {p.resolve() for p in (source,args.suite_profile) if p}:
+            raise ValueError("报告目录不能覆盖证据输入")
+        if str(destination).startswith(("\\\\","//")) or any(_link(p) for p in (destination,*destination.parents)):
+            raise ValueError("请选择本地实际目录作为 --out")
+        report_path = destination
+        report = evaluate_workflow(source,args.suite_profile)
+    except (ValueError,OSError) as exc:
+        report = _fault("INVALID",str(exc),item="BATCH-INPUT")
+    except Exception as exc:
+        report = _fault("ERROR",f"批次检查器发生 {type(exc).__name__}",item="BATCH-INPUT")
+    if report_path is not None:
+        try:
+            _persist_report(write_report,report_path,report)
+        except (OSError,ValueError) as exc:
+            report = _fault("ERROR",f"无法写入批次报告。{exc}",item="BATCH-INPUT")
+            report_path = None
+    if args.json_output:
+        print(json.dumps(report,ensure_ascii=False,allow_nan=False))
+    else:
+        print(terminal(report,args.explain))
+        if report_path:
+            print(f"报告  {report_path / 'index.html'}")
+    return report["exit_code"]
+
+
 def main(argv=None):
     # Explicitly choose UTF-8 for redirected output on PowerShell and CI.
     for stream in (sys.stdout, sys.stderr):
@@ -240,6 +277,8 @@ def main(argv=None):
             stream.reconfigure(encoding="utf-8")
     args = _arguments(argv)
     if args.command == "check":
+        if args.project.suffix.lower()==".json":
+            return _check_batch(args)
         if args.project.suffix.lower()==".py" or any((args.shot,args.suite_profile,args.run_globals,
                                                       args.connection,args.out)):
             return _check_suite(args)
