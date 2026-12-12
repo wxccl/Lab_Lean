@@ -18,7 +18,20 @@ jobs:
           build: true
           test: false
           use-mathlib-cache: false
-      - run: lake env lean LabLean/Audit.lean
+      - name: Audit Lean declarations and pin the executable for Python
+        shell: bash
+        run: |
+          export PATH="$HOME/.elan/bin:$PATH"
+          lean_bin="$(elan which lean)"
+          lake_bin="$(elan which lake)"
+          if [[ "$RUNNER_OS" == "Windows" ]]; then
+            lean_bin="$(cygpath -u "$lean_bin")"
+            lake_bin="$(cygpath -u "$lake_bin")"
+            printf 'LAB_LEAN_BIN=%s\n' "$(cygpath -aw "$lean_bin")" >> "$GITHUB_ENV"
+          else
+            printf 'LAB_LEAN_BIN=%s\n' "$lean_bin" >> "$GITHUB_ENV"
+          fi
+          "$lake_bin" env "$lean_bin" LabLean/Audit.lean
       - run: python -m pip install -r requirements-dev.txt
       - run: python -m pip install --no-build-isolation .
       - run: lab --help
