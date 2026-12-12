@@ -7,6 +7,8 @@
 *.science-report/
 /results-science-ci/
 /results-gps-ci/
+/results-benchmark/
+/results-benchmark-ci/
 /dist/
 /build/
 *.egg-info/

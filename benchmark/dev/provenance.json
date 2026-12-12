@@ -1,0 +1,71 @@
+{
+  "schema_version": 1,
+  "revision": "dev-1",
+  "inputs": {
+    "inputs/gate-only/control.py": {
+      "sha256": "ea183e9927fa411451d062abd8086dd5b5267e017b18a65955f89595875274f9",
+      "encoding_scope": "UTF-8 normalized LF",
+      "origin": "original public synthetic example or independently authored citation annotation"
+    },
+    "inputs/mw-ambiguous/arm.py": {
+      "sha256": "6d5401f38dcfac18c5eea0499fd91ba5a0b3c704a028f8bdbe0502578383eddb",
+      "encoding_scope": "UTF-8 normalized LF",
+      "origin": "original public synthetic example or independently authored citation annotation"
+    },
+    "inputs/mw-ambiguous/methods.txt": {
+      "sha256": "1804297e0819fed241b47b0f8dbcc25e2753000b84d3ade044a83b761d4a7424",
+      "encoding_scope": "UTF-8 normalized LF",
+      "origin": "original public synthetic example or independently authored citation annotation"
+    },
+    "inputs/mw-clean/arm.py": {
+      "sha256": "6d5401f38dcfac18c5eea0499fd91ba5a0b3c704a028f8bdbe0502578383eddb",
+      "encoding_scope": "UTF-8 normalized LF",
+      "origin": "original public synthetic example or independently authored citation annotation"
+    },
+    "inputs/mw-clean/methods.txt": {
+      "sha256": "9c4c6bf0651ce3d401a618d117d5310079564b38604adea83b9c7dd8201e4a34",
+      "encoding_scope": "UTF-8 normalized LF",
+      "origin": "original public synthetic example or independently authored citation annotation"
+    },
+    "inputs/mw-offtick/arm.py": {
+      "sha256": "7ac3a8d28c4e5dcc53b23f107bcf0f77c1019096de7a791e73aed9026d7c8e30",
+      "encoding_scope": "UTF-8 normalized LF",
+      "origin": "original public synthetic example or independently authored citation annotation"
+    },
+    "inputs/mw-offtick/methods.txt": {
+      "sha256": "9c4c6bf0651ce3d401a618d117d5310079564b38604adea83b9c7dd8201e4a34",
+      "encoding_scope": "UTF-8 normalized LF",
+      "origin": "original public synthetic example or independently authored citation annotation"
+    },
+    "inputs/paper-pdf/article.pdf": {
+      "sha256": "1d3077e7aa33cdfb5fb71378821ceb48e724af6b04c5ed828998b6f7c34aa65f",
+      "encoding_scope": "raw bytes",
+      "origin": "original public synthetic example or independently authored citation annotation"
+    },
+    "inputs/paper-pdf/methods.txt": {
+      "sha256": "126284db884cbc25c7b9c6a00268b6e844a527b1efb83f631c93fc67a0fa9d79",
+      "encoding_scope": "UTF-8 normalized LF",
+      "origin": "original public synthetic example or independently authored citation annotation"
+    },
+    "inputs/phase-note/source.txt": {
+      "sha256": "b9834dde6044a9c8b9f35050631950f09c9c50375dbcfe102dd6c5bc7344eabd",
+      "encoding_scope": "UTF-8 normalized LF",
+      "origin": "original public synthetic example or independently authored citation annotation"
+    },
+    "inputs/practical-prose/methods.txt": {
+      "sha256": "ffcfe2f2c693a2662e88d609860500e1954c4888849f6194eade7c75e5bca417",
+      "encoding_scope": "UTF-8 normalized LF",
+      "origin": "original public synthetic example or independently authored citation annotation"
+    },
+    "inputs/practical-prose/sequence.py": {
+      "sha256": "175295565abbd40878dac7797cd5c6b584dc038cf23563325b36f9b34bc74af0",
+      "encoding_scope": "UTF-8 normalized LF",
+      "origin": "original public synthetic example or independently authored citation annotation"
+    },
+    "inputs/spin-paper/context.txt": {
+      "sha256": "ef858ff037907170b380c968eabf4d2992c7e10d284ede5e47bd27b9fff9cd1b",
+      "encoding_scope": "UTF-8 normalized LF",
+      "origin": "original public synthetic example or independently authored citation annotation"
+    }
+  }
+}

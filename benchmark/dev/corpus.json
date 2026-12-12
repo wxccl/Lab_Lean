@@ -1,0 +1,118 @@
+{
+  "schema_version": 1,
+  "cases": [
+    {
+      "id": "dev-phase-note",
+      "family": "dev:cobalt-methods",
+      "split": "dev",
+      "source_kind": "paper",
+      "origins": [
+        "dev:template:cobalt-methods"
+      ],
+      "input": "inputs/phase-note/source.txt",
+      "command": "formalize-check"
+    },
+    {
+      "id": "dev-selectable-pdf",
+      "family": "dev:prism-magnetometry",
+      "split": "dev",
+      "source_kind": "paper",
+      "origins": [
+        "dev:template:prism-magnetometry"
+      ],
+      "input": "inputs/paper-pdf/article.pdf",
+      "command": "formalize-check"
+    },
+    {
+      "id": "dev-code-beacon",
+      "family": "dev:beacon-controller",
+      "split": "dev",
+      "source_kind": "code",
+      "origins": [
+        "dev:template:beacon-controller"
+      ],
+      "input": "inputs/gate-only/control.py",
+      "command": "formalize-check"
+    },
+    {
+      "id": "dev-arm-clean",
+      "family": "dev:geometric-arm",
+      "split": "dev",
+      "source_kind": "mixed",
+      "origins": [
+        "dev:template:geometric-arm"
+      ],
+      "input": "inputs/mw-clean",
+      "command": "formalize-check"
+    },
+    {
+      "id": "dev-arm-one-tick",
+      "family": "dev:geometric-arm",
+      "split": "dev",
+      "source_kind": "mixed",
+      "origins": [
+        "dev:template:geometric-arm"
+      ],
+      "input": "inputs/mw-offtick",
+      "command": "formalize-check"
+    },
+    {
+      "id": "dev-arm-disputed",
+      "family": "dev:geometric-arm",
+      "split": "dev",
+      "source_kind": "mixed",
+      "origins": [
+        "dev:template:geometric-arm"
+      ],
+      "input": "inputs/mw-ambiguous",
+      "command": "formalize-check"
+    },
+    {
+      "id": "dev-arm-stale",
+      "family": "dev:geometric-arm",
+      "split": "dev",
+      "source_kind": "mixed",
+      "origins": [
+        "dev:template:geometric-arm"
+      ],
+      "input": "inputs/mw-clean",
+      "command": "formalize-check",
+      "mutation": "source-stale"
+    },
+    {
+      "id": "dev-readable-prose",
+      "family": "dev:red-hinge-prose",
+      "split": "dev",
+      "source_kind": "mixed",
+      "origins": [
+        "dev:template:red-hinge-prose"
+      ],
+      "input": "inputs/practical-prose",
+      "command": "formalize-check"
+    },
+    {
+      "id": "dev-spin-context",
+      "family": "dev:linnemann-active-su11-2017",
+      "split": "dev",
+      "source_kind": "paper",
+      "origins": [
+        "dev:template:linnemann-active-su11-2017",
+        "arxiv:1711.04552",
+        "doi:10.1088/2058-9565/aa802c"
+      ],
+      "input": "inputs/spin-paper/context.txt",
+      "command": "formalize-check"
+    }
+  ],
+  "source_refs": [
+    {
+      "id": "linnemann-active-su11-2017",
+      "family": "dev:linnemann-active-su11-2017",
+      "url": "https://arxiv.org/abs/1711.04552v1",
+      "edition": "v1",
+      "role": "source annotation",
+      "locator": "PDF pp. 2, 5, 6; verification scope in examples/spin_exchange/README.md",
+      "redistribution": "Bibliographic pointer and independently authored facts only"
+    }
+  ]
+}

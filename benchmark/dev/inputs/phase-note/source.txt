@@ -1,0 +1,4 @@
+Cobalt interrogation control, synthetic development methods note.
+Target angle / pi = 0.24 +/- 0.01
+Model: resonant square pulse with a fixed axis
+Pi time: [98, 102] tick

@@ -89,6 +89,14 @@ lab check examples/gps_wigner/nominal/case.json
 
 W32–W34 对照独立冻结的理论目标、事件侧车、设备标定与联合计数。首个失配指向对应的原始门沿、寄存器字段或观测条件。见 [GPS 与条件读出核验](docs/GPS-WIGNER.md)。
 
+## 论文、代码与两条命令的评分
+
+```text
+python benchmark/evaluate.py --manifest benchmark/dev/corpus.json --gold benchmark/dev/gold.json --out results-benchmark
+```
+
+公开开发集包含 PDF、文本、实验时序和保留语义缺口的样例。评分器实跑两条命令，并列出字段精确率、召回率、错误放行、首错定位和重复一致性。密封样本以论文和代码来源族登记，与开发集独立存放。见 [开发集](benchmark/dev/README.md)、[验收口径](docs/acceptance/README.md) 和 [发布范围](docs/release/README.md)。
+
 ## 复测
 
 ```text

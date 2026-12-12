@@ -1,0 +1,4 @@
+Red Hinge chamber. This is an authored synthetic benchmark narrative.
+We accept a rotation of 0.3 pi with a maximum absolute error of 0.005 pi.
+The microwave burst is resonant and square, with a fixed rotation axis.
+The independently calibrated pi duration spans 99 through 101 controller ticks.

@@ -12,7 +12,8 @@ from lab.ingest.sequence import parse_sequence
 PROFILE = "rabi-square-v1"
 ROLES = {"paper": "goal", "sequence": "sequence"}
 
-def _fields(inputs: list[tuple[dict, Source]]) -> dict:
+def _fields(inputs: list[tuple[dict, Source]], *,
+            warning_locations: dict[str, dict] | None = None) -> dict:
     by_role = {role: [] for role in ROLES.values()}
     for record, source in inputs:
         by_role[record["role"]].append((record, source))
@@ -56,9 +57,11 @@ def _fields(inputs: list[tuple[dict, Source]]) -> dict:
         add_gap("GAP-SEQ", "AMBIGUOUS_SOURCE", "存在多个时序来源。请用 --entry 指定文件。候选 " + sequence)
     else:
         record, source = sequence
-        pulse, reason, message = parse_sequence(source, record["id"])
+        pulse, reason, message, line = parse_sequence(source, record["id"])
         if pulse is None:
             add_gap("GAP-SEQ", reason, message)
+            if warning_locations is not None and line is not None:
+                warning_locations["GAP-SEQ"] = {"source_id": record["id"], "line": line}
     return {"goal": goal, "calibration": calibration, "pulse": pulse, "gaps": gaps}
 
 def generate(
@@ -96,8 +99,9 @@ def generate(
         stream.write("\n")
     return {"schema_version": 1, "profile": PROFILE, "sources": records, **fields}
 
-def extract(project_dir: Path, sources: list[dict]) -> dict:
-    """Re-read and verify frozen sources; derive problem and request evidence independently."""
+def extract(project_dir: Path, sources: list[dict], *,
+            warning_locations: dict[str, dict] | None = None) -> dict:
+    """Re-read frozen sources, optionally with diagnostics outside the project schema."""
     project_dir = Path(project_dir)
     reject_redirection(project_dir)
     source_root = project_dir / "source"
@@ -118,4 +122,4 @@ def extract(project_dir: Path, sources: list[dict]) -> dict:
         if ROLES[source.role] != record["role"] or source.sha256 != record["sha256"]:
             raise IntakeError(f"source role or SHA-256 changed: {name}")
         inputs.append((record, source))
-    return _fields(inputs)
+    return _fields(inputs, warning_locations=warning_locations)

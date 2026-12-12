@@ -43,3 +43,4 @@ jobs:
       - run: python tests/fixtures/workflow/run_acceptance.py results-batch-ci
       - run: python ci/science_demo.py results-science-ci
       - run: python ci/gps_demo.py results-gps-ci
+      - run: python benchmark/evaluate.py --manifest benchmark/dev/corpus.json --gold benchmark/dev/gold.json --out results-benchmark-ci

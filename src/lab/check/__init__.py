@@ -116,9 +116,10 @@ def _blocked(id: str, blocker: str, kind: str) -> dict:
                     fix=f"先复核 {blocker}")
 
 
-def _time(pulse: dict | None) -> dict:
+def _time(pulse: dict | None, warning_location: dict | None = None) -> dict:
     if pulse is None:
         return _finding("TIME-001", "UNKNOWN", "缺少可静态确定的门控边沿", kind="WORKFLOW",
+                        locations=(warning_location,) if warning_location is not None else (),
                         expected="同一时基、同一通道的一对边沿和正持续时间",
                         fix="补齐受支持的简单时序路径")
     start, end = pulse["start"], pulse["end"]
@@ -199,6 +200,7 @@ def evaluate(project_dir: Path, project: dict[str, Any], lock: dict[str, Any], *
     from lab.formalize import extract
 
     sources = project["sources"]
+    warning_locations = {}
     if only is not None and only not in DEPENDENCIES:
         return _invalid(sources, "未知的核验义务 ID", only)
     try:
@@ -212,7 +214,7 @@ def evaluate(project_dir: Path, project: dict[str, Any], lock: dict[str, Any], *
         stale = _verify_snapshots(project_dir, sources)
         if not stale:
             try:
-                facts = extract(project_dir, sources)
+                facts = extract(project_dir, sources, warning_locations=warning_locations)
             except (ValueError, OSError):
                 stale = _verify_snapshots(project_dir, sources)
                 if not stale:
@@ -235,7 +237,8 @@ def evaluate(project_dir: Path, project: dict[str, Any], lock: dict[str, Any], *
         source = _finding("SOURCE-001", "PASS", "来源摘要和重新提取的事实一致", kind="SOURCE",
                           locations=[{"source_id": src["id"]} for src in sources])
         selection = ({only} | _chain(only)) if only else set(DEPENDENCIES)
-        timing = _time(facts["pulse"]) if "TIME-001" in selection else None
+        timing = (_time(facts["pulse"], warning_locations.get("GAP-SEQ"))
+                  if "TIME-001" in selection else None)
         angle, proof_input = _angle(facts, timing) if "CTRL-002" in selection else (None, None)
         lean = _lean(angle, proof_input, facts) if "LEAN-001" in selection else None
     empirical = _finding("EMP-001", "NOT_RUN", "本配置覆盖离线源级核验，未检验真实采集",

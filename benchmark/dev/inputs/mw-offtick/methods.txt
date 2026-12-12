@@ -1,0 +1,4 @@
+Geometric arm preparation, synthetic control note.
+Target angle / pi = 0.300 +/- 0.005
+Model: resonant square pulse with fixed axis
+Pi time: [99, 101] tick

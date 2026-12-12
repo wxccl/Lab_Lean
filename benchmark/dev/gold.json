@@ -1,0 +1,424 @@
+{
+  "schema_version": 1,
+  "cases": {
+    "dev-phase-note": {
+      "fields": {
+        "goal.nominal": {
+          "value": "6/25",
+          "location": {
+            "path": "source.txt",
+            "line": 2
+          }
+        },
+        "goal.tolerance": {
+          "value": "1/100",
+          "location": {
+            "path": "source.txt",
+            "line": 2
+          }
+        },
+        "goal.quantity": {
+          "value": "theta_over_pi",
+          "location": {
+            "path": "source.txt",
+            "line": 2
+          }
+        },
+        "calibration.lo": {
+          "value": 98,
+          "location": {
+            "path": "source.txt",
+            "line": 4
+          }
+        },
+        "calibration.hi": {
+          "value": 102,
+          "location": {
+            "path": "source.txt",
+            "line": 4
+          }
+        }
+      },
+      "verdict": "UNKNOWN",
+      "root": {
+        "id": "TIME-001"
+      }
+    },
+    "dev-selectable-pdf": {
+      "fields": {
+        "goal.nominal": {
+          "value": "3/10",
+          "location": {
+            "path": "article.pdf",
+            "page": 1
+          }
+        },
+        "goal.tolerance": {
+          "value": "1/200",
+          "location": {
+            "path": "article.pdf",
+            "page": 1
+          }
+        },
+        "goal.quantity": {
+          "value": "theta_over_pi",
+          "location": {
+            "path": "article.pdf",
+            "page": 1
+          }
+        },
+        "calibration.lo": {
+          "value": 99,
+          "location": {
+            "path": "article.pdf",
+            "page": 1
+          }
+        },
+        "calibration.hi": {
+          "value": 101,
+          "location": {
+            "path": "article.pdf",
+            "page": 1
+          }
+        }
+      },
+      "verdict": "UNKNOWN",
+      "root": {
+        "id": "TIME-001"
+      }
+    },
+    "dev-code-beacon": {
+      "fields": {
+        "pulse.start": {
+          "value": 13,
+          "location": {
+            "path": "control.py",
+            "line": 4
+          }
+        },
+        "pulse.end": {
+          "value": 47,
+          "location": {
+            "path": "control.py",
+            "line": 5
+          }
+        },
+        "pulse.channel": {
+          "value": "beacon",
+          "location": {
+            "path": "control.py",
+            "line": 4
+          }
+        }
+      },
+      "verdict": "UNKNOWN",
+      "root": {
+        "id": "CTRL-002"
+      }
+    },
+    "dev-arm-clean": {
+      "fields": {
+        "goal.nominal": {
+          "value": "3/10",
+          "location": {
+            "path": "methods.txt",
+            "line": 2
+          }
+        },
+        "goal.tolerance": {
+          "value": "1/200",
+          "location": {
+            "path": "methods.txt",
+            "line": 2
+          }
+        },
+        "goal.quantity": {
+          "value": "theta_over_pi",
+          "location": {
+            "path": "methods.txt",
+            "line": 2
+          }
+        },
+        "calibration.lo": {
+          "value": 99,
+          "location": {
+            "path": "methods.txt",
+            "line": 4
+          }
+        },
+        "calibration.hi": {
+          "value": 101,
+          "location": {
+            "path": "methods.txt",
+            "line": 4
+          }
+        },
+        "pulse.start": {
+          "value": 27,
+          "location": {
+            "path": "arm.py",
+            "line": 3
+          }
+        },
+        "pulse.end": {
+          "value": 57,
+          "location": {
+            "path": "arm.py",
+            "line": 4
+          }
+        },
+        "pulse.channel": {
+          "value": "arm_switch",
+          "location": {
+            "path": "arm.py",
+            "line": 3
+          }
+        }
+      },
+      "verdict": "PASS"
+    },
+    "dev-arm-one-tick": {
+      "fields": {
+        "goal.nominal": {
+          "value": "3/10",
+          "location": {
+            "path": "methods.txt",
+            "line": 2
+          }
+        },
+        "goal.tolerance": {
+          "value": "1/200",
+          "location": {
+            "path": "methods.txt",
+            "line": 2
+          }
+        },
+        "goal.quantity": {
+          "value": "theta_over_pi",
+          "location": {
+            "path": "methods.txt",
+            "line": 2
+          }
+        },
+        "calibration.lo": {
+          "value": 99,
+          "location": {
+            "path": "methods.txt",
+            "line": 4
+          }
+        },
+        "calibration.hi": {
+          "value": 101,
+          "location": {
+            "path": "methods.txt",
+            "line": 4
+          }
+        },
+        "pulse.start": {
+          "value": 27,
+          "location": {
+            "path": "arm.py",
+            "line": 3
+          }
+        },
+        "pulse.end": {
+          "value": 58,
+          "location": {
+            "path": "arm.py",
+            "line": 4
+          }
+        },
+        "pulse.channel": {
+          "value": "arm_switch",
+          "location": {
+            "path": "arm.py",
+            "line": 3
+          }
+        }
+      },
+      "verdict": "FAIL",
+      "root": {
+        "id": "CTRL-002",
+        "path": "arm.py",
+        "line": 4
+      },
+      "critical": true
+    },
+    "dev-arm-disputed": {
+      "fields": {
+        "pulse.start": {
+          "value": 27,
+          "location": {
+            "path": "arm.py",
+            "line": 3
+          }
+        },
+        "pulse.end": {
+          "value": 57,
+          "location": {
+            "path": "arm.py",
+            "line": 4
+          }
+        },
+        "pulse.channel": {
+          "value": "arm_switch",
+          "location": {
+            "path": "arm.py",
+            "line": 3
+          }
+        },
+        "calibration.lo": {
+          "value": 99,
+          "location": {
+            "path": "methods.txt",
+            "line": 5
+          }
+        },
+        "calibration.hi": {
+          "value": 101,
+          "location": {
+            "path": "methods.txt",
+            "line": 5
+          }
+        }
+      },
+      "verdict": "UNKNOWN",
+      "root": {
+        "id": "CTRL-002"
+      }
+    },
+    "dev-arm-stale": {
+      "fields": {
+        "goal.nominal": {
+          "value": "3/10",
+          "location": {
+            "path": "methods.txt",
+            "line": 2
+          }
+        },
+        "goal.tolerance": {
+          "value": "1/200",
+          "location": {
+            "path": "methods.txt",
+            "line": 2
+          }
+        },
+        "goal.quantity": {
+          "value": "theta_over_pi",
+          "location": {
+            "path": "methods.txt",
+            "line": 2
+          }
+        },
+        "calibration.lo": {
+          "value": 99,
+          "location": {
+            "path": "methods.txt",
+            "line": 4
+          }
+        },
+        "calibration.hi": {
+          "value": 101,
+          "location": {
+            "path": "methods.txt",
+            "line": 4
+          }
+        },
+        "pulse.start": {
+          "value": 27,
+          "location": {
+            "path": "arm.py",
+            "line": 3
+          }
+        },
+        "pulse.end": {
+          "value": 57,
+          "location": {
+            "path": "arm.py",
+            "line": 4
+          }
+        },
+        "pulse.channel": {
+          "value": "arm_switch",
+          "location": {
+            "path": "arm.py",
+            "line": 3
+          }
+        }
+      },
+      "verdict": "UNKNOWN",
+      "root": {
+        "id": "SOURCE-001"
+      },
+      "critical": true
+    },
+    "dev-readable-prose": {
+      "fields": {
+        "goal.nominal": {
+          "value": "3/10",
+          "location": {
+            "path": "methods.txt",
+            "line": 2
+          }
+        },
+        "goal.tolerance": {
+          "value": "1/200",
+          "location": {
+            "path": "methods.txt",
+            "line": 2
+          }
+        },
+        "goal.quantity": {
+          "value": "theta_over_pi",
+          "location": {
+            "path": "methods.txt",
+            "line": 2
+          }
+        },
+        "calibration.lo": {
+          "value": 99,
+          "location": {
+            "path": "methods.txt",
+            "line": 4
+          }
+        },
+        "calibration.hi": {
+          "value": 101,
+          "location": {
+            "path": "methods.txt",
+            "line": 4
+          }
+        },
+        "pulse.start": {
+          "value": 9,
+          "location": {
+            "path": "sequence.py",
+            "line": 2
+          }
+        },
+        "pulse.end": {
+          "value": 39,
+          "location": {
+            "path": "sequence.py",
+            "line": 3
+          }
+        },
+        "pulse.channel": {
+          "value": "rotator",
+          "location": {
+            "path": "sequence.py",
+            "line": 2
+          }
+        }
+      },
+      "verdict": "PASS"
+    },
+    "dev-spin-context": {
+      "fields": {},
+      "verdict": "UNKNOWN",
+      "root": {
+        "id": "TIME-001"
+      }
+    }
+  }
+}

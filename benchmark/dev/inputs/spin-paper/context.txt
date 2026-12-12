@@ -1,0 +1,3 @@
+Reference annotation for Linnemann et al. (arXiv v1); wording authored for Lab Lean.
+The selected preparation retained sites containing 450 to 500 atoms. The exchange stage is in F=2, distinct from the F=1 preparation. The nominal gain divided by 2 pi is 20 Hz. The reference one-stage gain interval lasts 8 ms. The benchmark uses the sum of populations in the two side modes. The primary work also studies phase-sensitive behavior with two amplification steps.
+Reference pointer: https://arxiv.org/abs/1711.04552v1

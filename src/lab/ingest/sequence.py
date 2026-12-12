@@ -62,7 +62,8 @@ def _number(node: ast.AST, values: dict[str, Amount], text: str, depth: int = 0)
                 return _check_size(node, a.value / b.value, a.in_ticks)
     raise OutsideSubset(node, "无法在支持的范围内将时间换算为精确 tick")
 
-def parse_sequence(source: Source, source_id: str) -> tuple[dict | None, str, str]:
+def parse_sequence(source: Source, source_id: str) -> tuple[dict | None, str, str, int | None]:
+    """Return the pulse or the first known unsupported source line."""
     text = source.as_text()
     try:
         tree = ast.parse(text, filename=source.name)
@@ -71,7 +72,7 @@ def parse_sequence(source: Source, source_id: str) -> tuple[dict | None, str, st
         raise IntakeError(f"invalid Python syntax: {source.name}:{line or 1}") from exc
 
     if sum(1 for _ in ast.walk(tree)) > AST_LIMIT:
-        return None, "SEQUENCE_LIMIT", f"{source.name} 的语法节点数超过静态提取上限。"
+        return None, "SEQUENCE_LIMIT", f"{source.name} 的语法节点数超过静态提取上限。", None
 
     values = {"tick": Amount(Fraction(1), True)}
     assigned_tick = False
@@ -107,15 +108,15 @@ def parse_sequence(source: Source, source_id: str) -> tuple[dict | None, str, st
                     continue
             raise OutsideSubset(stmt, "该语句或调用超出静态门控支持范围")
     except OutsideSubset as exc:
-        return None, "UNSUPPORTED_SEQUENCE", f"{source.name}:{exc.line}. {exc.detail}."
+        return None, "UNSUPPORTED_SEQUENCE", f"{source.name}:{exc.line}. {exc.detail}.", exc.line
 
     if len(edges) != 2:
-        return None, "NO_SINGLE_PULSE", f"{source.name}。需要同一通道的一对边沿。"
+        return None, "NO_SINGLE_PULSE", f"{source.name}。需要同一通道的一对边沿。", None
     on, off = edges
     if on[0] != off[0] or (on[1], off[1]) != ("go_high", "go_low"):
-        return None, "NO_SINGLE_PULSE", f"{source.name}:{off[3]}。需要同一通道依次调用 go_high 和 go_low。"
+        return None, "NO_SINGLE_PULSE", f"{source.name}:{off[3]}。需要同一通道依次调用 go_high 和 go_low。", off[3]
     return {
         "channel": on[0], "start": on[2], "end": off[2], "unit": "tick",
         "on_location": {"source_id": source_id, "line": on[3]},
         "off_location": {"source_id": source_id, "line": off[3]},
-    }, "", ""
+    }, "", "", None
