@@ -1,0 +1,14 @@
+/.lake/
+/.venv/
+/results/
+/results-ci/
+/dist/
+/build/
+*.egg-info/
+__pycache__/
+.pytest_cache/
+*.pyc
+*.olean
+*.trace
+*.lab/
+*.report/

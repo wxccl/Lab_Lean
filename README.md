@@ -1,2 +1,70 @@
 # Lab_Lean
-Lean code for Physics Lab
+
+将论文片段或 Labscript 请求时序整理成形式化项目，再以固定的证明与检查规则验证。当前版本实现 W01–W14 的合成共振方脉冲流程。
+
+## 安装
+
+需要 Python 3.10+ 和 `lean-toolchain` 所指定的 Lean 4.36.0。先在仓库根目录安装已固定依赖，再使用 `lab`。Lean 默认从 PATH 查找。也可将环境变量 `LAB_LEAN_BIN` 指到可信的同版本可执行文件。
+
+```text
+python -m pip install .
+lab --help
+```
+
+## 使用
+
+```text
+lab formalize tests/fixtures/qa/rabi.pdf
+lab formalize tests/fixtures/qa/timing.py
+lab check rabi.lab/
+lab check timing.lab/
+```
+
+单独读取其中一份资料时，能核对已给出的声明和请求。缺少另一侧时，全链路结论仍为 UNKNOWN。为了建立完整的合成例，把两份输入放进同一个目录 `study/`，再运行以下命令。
+
+```text
+lab formalize study/
+lab check study.lab/
+lab check study.lab/ --explain CTRL-002
+```
+
+论文输入接受可选字 PDF、文本或受限 TeX。当前提取器识别下列明确声明，可放在材料的说明段中。
+
+```text
+Target angle / pi = 0.300 +/- 0.005
+Model: resonant square pulse with fixed axis
+Pi time: [99, 101] tick
+```
+
+时序支持同一数字通道的一对静态边沿，时间为同一抽象时钟的整数 tick。
+
+```python
+gate.go_high(10 * tick)
+gate.go_low(40 * tick)
+```
+
+声称校准域 p∈[99,101] tick 时，宽度 w=30 tick 达到上述目标。把第二个边沿移到 41 tick 后重新生成，核验器给出满足前提的反例 p=100，模型角度比 31/100 超出上限 61/200。将 π 时间标定从输入删去后，核验器报告 UNKNOWN。若目录里有多个候选输入，可用 `--entry` 指定相对路径。
+
+项目内的 `proofs/Model.lean` 用有理数和整数 tick 表达从来源得到的事实。材料齐全时，该文件包含待核验命题。check 会对照冻结事实校验该文件，再从受信模板生成和核验具体证明。
+
+报告写到项目内的 `report/`。命令支持 `--json` 和 `--only CLAIM_ID`。check 的退出码为 0（范围内通过）、1（有确证反例）、2（证据不足或未完成）、3（输入或环境错误）。形式化生成成功返回 0，项目可能含缺口。
+
+## 验证范围
+
+- 目标、π 时间和请求沿均有独立来源定位。文件摘要标识内容版本。检查每次重新抽取来源，重算目标与请求。
+- 首版可核验该目标和有界 π 时间在共振固定轴方波模型下的角度关系。Lean 证明使用固定目标区间与受信代码，场地标定真值及该近似的实际有效性需要外部证据。
+- PDF 提取使用有限语法，时序分析用 AST。工程生成和检查可离线运行。通用论文语义抽取、AI 接入、HDF5、设备时钟、AWG 相位、Spinmixing、GPS、Wigner 和历史测量属于后续工作。
+- 可检查目标与请求的关系。Suite 编译载荷和真实设备轨迹不在本版通过范围。报告保留未做的经验检验。
+
+## 复测
+
+```text
+python -m pip install -r requirements-dev.txt
+lake build
+lake env lean LabLean/Audit.lean
+python -m pytest -q
+```
+
+合成 PDF 的原文和生成器在 `tests/fixtures/qa/`，可以在无网络环境复现。接口定义见 `schemas/v1/README.md`。
+
+安装后用 `python ci/demo.py --out results` 复跑六个输入场景。输出包含原始命令和实际退出码、生成的项目、Lean 模型、机器报告和 HTML 报告。`results` 应为新目录。

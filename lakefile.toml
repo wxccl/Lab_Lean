@@ -1,0 +1,10 @@
+name = "LabLean"
+version = "0.1.0"
+defaultTargets = ["LabLean"]
+
+[[lean_lib]]
+name = "Angle"
+srcDir = "src/lab/check/resources"
+
+[[lean_lib]]
+name = "LabLean"

@@ -1,0 +1,5 @@
+Synthetic Rabi calibration experiment
+Methods and independently stated acceptance criteria
+Model: resonant square pulse with fixed axis
+Target angle / pi = 0.300 +/- 0.005
+Pi time: [99, 101] tick
