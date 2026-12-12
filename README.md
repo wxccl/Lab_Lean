@@ -72,6 +72,15 @@ lab check tests/fixtures/workflow/healthy.json
 
 W23–W24 对声明的批次分支检查预热、标定有效窗、重试、漂移以及设备调度。报告可显示最短违规路径和首个资源冲突。模型格式与复现见 [批次准入与资源调度](docs/WORKFLOW.md)。
 
+## 科学模型、数值证书与标定
+
+```text
+lab check examples/science/rabi.json
+lab check examples/spin_exchange/t2-peak.json
+```
+
+W25–W31 增加 Rabi、Ramsey 和 Spinmixing 的公开案例、数值证书、仪器区间与虚拟标定核验。报告给出模型与论域，并保存具体 Lean 证明源码及反例。见 [科学模型与证书核验](docs/SCIENCE.md)。
+
 ## 复测
 
 ```text

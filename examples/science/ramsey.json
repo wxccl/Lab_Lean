@@ -1,0 +1,17 @@
+{
+  "schema_version": 1,
+  "profile": "science-v1",
+  "kind": "ramsey",
+  "spec": {
+    "phase1_turns": 0,
+    "phase2_turns": "1/4",
+    "segments": [
+      {
+        "kind": "free",
+        "duration_s": "1/10",
+        "detuning_hz": 1
+      }
+    ],
+    "expected_phase_turns": "3/20"
+  }
+}

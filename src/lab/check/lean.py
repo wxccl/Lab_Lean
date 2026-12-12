@@ -92,6 +92,25 @@ def proof_source(w: int, lo: int, hi: int, p: int | None = None, *, model: str |
 
 
 def prove(w: int, lo: int, hi: int, p: int | None, *, model: str | None = None) -> Audit:
+    try:
+        source, template = _proof_material(w, lo, hi, p, model)
+    except ValueError:
+        return Audit("UNSUPPORTED", "数值超出此 Lean 模板的受支持域", {})
+    except OSError:
+        return Audit("ERROR", "Lean 模板无法读取", {})
+    audit = audit_trusted(source, template)
+    if audit.status != "PASS":
+        return audit
+    metadata = dict(audit.metadata,statement="refutes_valid" if p is not None else "proves_valid")
+    if model is not None:
+        metadata["rendered_model_proposition"] = "LabLeanProject.RequestedAngleWithinBudget"
+    message = ("Lean 内核已核验域内反例，反驳模型目标" if p is not None else
+               "Lean 内核已证明给定模型和整数标定域内的目标")
+    return Audit("PASS", message, metadata)
+
+
+def audit_trusted(source: str, template: bytes, declaration: str = OBLIGATION) -> Audit:
+    """Run internally rendered Lean only. The caller must own the renderer."""
     override = os.environ.get("LAB_LEAN_BIN")
     if override and not Path(override).is_absolute():
         return Audit("NOT_RUN", "LAB_LEAN_BIN 需要绝对路径", {})
@@ -115,34 +134,26 @@ def prove(w: int, lo: int, hi: int, p: int | None, *, model: str | None = None) 
             detected = version_match.group(1) if version_match else None
             if result.returncode or detected != PINNED_VERSION:
                 return Audit("NOT_RUN", f"核验需要 Lean {PINNED_VERSION}，检测到 {detected or '未知版本'}", {})
-            source, template = _proof_material(w, lo, hi, p, model)
             (cwd / "Obligation.lean").write_text(source, encoding="utf-8", newline="\n")
             result = _run(str(binary), ["Obligation.lean"], cwd, env)
     except subprocess.TimeoutExpired:
         return Audit("UNKNOWN", "Lean 超时，证明状态未建立", {})
     except (OSError, UnicodeError):
         return Audit("ERROR", "Lean 核验环境无法启动或模板无法读取", {})
-    except ValueError:
-        return Audit("UNSUPPORTED", "数值超出此 Lean 模板的受支持域", {})
     audit = {
         "lean_version": PINNED_VERSION,
-        "declaration": OBLIGATION,
+        "declaration": declaration,
         "template_sha256": sha256(template).hexdigest(),
         "obligation_sha256": sha256(source.encode("utf-8")).hexdigest(),
     }
     if result.returncode:
         audit["diagnostic"] = (result.stdout + result.stderr)[-1500:]
         return Audit("FAIL", "Lean 未接受此核验义务", audit)
-    prefix = rf"(?m)^'{re.escape(OBLIGATION)}' "
+    prefix = rf"(?m)^'{re.escape(declaration)}' "
     printed = re.search(prefix + r"depends on axioms:\s*\[([^\]]*)\]\s*$", result.stdout)
     no_axioms = re.search(prefix + r"does not depend on any axioms\s*$", result.stdout)
     axioms = sorted(x.strip() for x in printed[1].split(",") if x.strip()) if printed else []
     if (not printed and not no_axioms) or set(axioms) - ALLOWED_AXIOMS:
         return Audit("ERROR", "Lean 公理审计结果缺失或超出允许集合", audit)
     audit["axioms"] = axioms
-    audit["statement"] = "refutes_valid" if p is not None else "proves_valid"
-    if model is not None:
-        audit["rendered_model_proposition"] = "LabLeanProject.RequestedAngleWithinBudget"
-    message = ("Lean 内核已核验域内反例，反驳模型目标" if p is not None else
-               "Lean 内核已证明给定模型和整数标定域内的目标")
-    return Audit("PASS", message, audit)
+    return Audit("PASS", "Lean 内核已接受具体核验义务", audit)

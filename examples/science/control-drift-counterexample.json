@@ -1,0 +1,46 @@
+{
+  "schema_version": 1,
+  "profile": "science-v1",
+  "kind": "control",
+  "spec": {
+    "transfer": {
+      "id": "mw-amplitude-r7",
+      "revision": "synth-r7",
+      "mode": "dds-square",
+      "valid": [
+        10,
+        80
+      ],
+      "command_domain": [
+        0,
+        20
+      ],
+      "command_step": 1,
+      "output_unit": "turn",
+      "gain": "1/20",
+      "offset": 0,
+      "drift": {
+        "shared_lo": "1/100"
+      },
+      "residual": "1/500"
+    },
+    "request": {
+      "revision": "synth-r7",
+      "mode": "dds-square",
+      "window": [
+        20,
+        30
+      ],
+      "shape": "square",
+      "detuning_hz": 0,
+      "target": [
+        "49/100",
+        "51/100"
+      ],
+      "command": 10,
+      "reference_drift": {
+        "other_lo": "1/100"
+      }
+    }
+  }
+}

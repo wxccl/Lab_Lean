@@ -4,6 +4,8 @@
 /results-ci/
 /results-batch-ci/
 *.batch-report/
+*.science-report/
+/results-science-ci/
 /dist/
 /build/
 *.egg-info/

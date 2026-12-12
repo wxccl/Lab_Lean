@@ -8,3 +8,11 @@ srcDir = "src/lab/check/resources"
 
 [[lean_lib]]
 name = "LabLean"
+
+[[lean_lib]]
+name = "Certificates"
+srcDir = "src/lab/science/resources"
+
+[[lean_lib]]
+name = "Drive"
+srcDir = "src/lab/science/resources"

@@ -30,7 +30,7 @@ def _arguments(argv):
     check.add_argument("--globals", type=Path, dest="run_globals",
                        help="independently frozen expanded values, JSON or HDF5")
     check.add_argument("--connection", type=Path, help="independent Suite connection-table HDF5")
-    check.add_argument("--out", type=Path, help="local report directory for a Suite or batch check")
+    check.add_argument("--out", type=Path, help="local report directory for a Suite, batch or science check")
     return parser.parse_args(argv)
 
 
@@ -270,6 +270,44 @@ def _check_batch(args):
     return report["exit_code"]
 
 
+def _check_science(args, project):
+    from .check.report import terminal
+    from .science.verify import evaluate_science, science_writer
+
+    source = args.project.expanduser().absolute()
+    destination = (args.out or (Path.cwd() / (source.stem + ".science-report"))).expanduser().absolute()
+    report_path = None
+    proof_file, proof_text = None, None
+    try:
+        if any((args.shot,args.run_globals,args.connection,args.suite_profile,args.only)):
+            raise ValueError("科学案例使用独立 JSON。可用 --explain 展开报告中的核验项")
+        if _link(source) or destination.resolve() == source.resolve():
+            raise ValueError("请使用实际输入文件和独立报告目录")
+        if str(destination).startswith(("\\\\","//")) or any(_link(p) for p in (destination,*destination.parents)):
+            raise ValueError("请选择本地实际目录作为 --out")
+        report_path = destination
+        report, proof_file, proof_text = evaluate_science(source,project)
+    except (ValueError,OSError) as exc:
+        report = _fault("INVALID",str(exc),item="SCIENCE-INPUT")
+    except Exception as exc:
+        report = _fault("ERROR",f"科学检查器发生 {type(exc).__name__}",item="SCIENCE-INPUT")
+    if report_path is not None:
+        try:
+            def writer(directory,payload):
+                science_writer(directory,payload,proof_file,proof_text)
+            _persist_report(writer,report_path,report)
+        except (OSError,ValueError) as exc:
+            report = _fault("ERROR",f"无法写入科学报告。{exc}",item="SCIENCE-INPUT")
+            report_path = None
+    if args.json_output:
+        print(json.dumps(report,ensure_ascii=False,allow_nan=False))
+    else:
+        print(terminal(report,args.explain))
+        if report_path:
+            print(f"报告  {report_path / 'index.html'}")
+    return report["exit_code"]
+
+
 def main(argv=None):
     # Explicitly choose UTF-8 for redirected output on PowerShell and CI.
     for stream in (sys.stdout, sys.stderr):
@@ -278,6 +316,12 @@ def main(argv=None):
     args = _arguments(argv)
     if args.command == "check":
         if args.project.suffix.lower()==".json":
+            try:
+                project = read_json(args.project.expanduser().absolute())
+            except (OSError,ValueError):
+                project = None
+            if isinstance(project,dict) and project.get("profile")=="science-v1":
+                return _check_science(args,project)
             return _check_batch(args)
         if args.project.suffix.lower()==".py" or any((args.shot,args.suite_profile,args.run_globals,
                                                       args.connection,args.out)):

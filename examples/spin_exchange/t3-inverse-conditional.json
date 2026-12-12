@@ -1,0 +1,14 @@
+{
+  "schema_version": 1,
+  "profile": "science-v1",
+  "kind": "spinmixing",
+  "spec": {
+    "claim": "T3",
+    "paper": "1711.04552v1",
+    "gain_hz": 20,
+    "duration_ms": 8,
+    "n_min": 450,
+    "n_max": 500,
+    "relative_limit_ppm": 20000
+  }
+}
