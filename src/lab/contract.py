@@ -77,7 +77,8 @@ def _text(value, max_length=500):
 
 
 def _location(loc, sources):
-    if not isinstance(loc, dict) or loc.get("source_id") not in sources:
+    if (not isinstance(loc, dict) or not isinstance(loc.get("source_id"), str)
+            or loc["source_id"] not in sources):
         raise ValueError("位置必须引用清单内的来源")
     numbers = [v for k, v in loc.items() if k in {"line", "page", "column"}]
     if (len(set(loc) & {"line", "page"}) != 1 or
@@ -127,7 +128,11 @@ def validate_project(root, project):
         paths.add(relative)
     goal = project["goal"]
     if goal is not None:
-        _members(goal, "quantity nominal tolerance model location", "goal")
+        fields = "quantity nominal tolerance model location"
+        if isinstance(goal, dict) and "model_location" in goal:
+            fields += " model_location"
+            _location(goal["model_location"], source_ids)
+        _members(goal, fields, "goal")
         if goal["quantity"] != "theta_over_pi" or not _text(goal["model"], 100):
             raise ValueError("目标量或模型无效")
         for key in ("nominal", "tolerance"):

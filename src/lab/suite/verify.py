@@ -58,13 +58,15 @@ def _forbidden_link(path):
     return path.is_symlink() or getattr(path,"is_junction",lambda:False)()
 
 
-def _expected_globals(path):
+def _expected_globals(path, shot_digest):
     if path is None:
         return None, None
     if _forbidden_link(path):
         raise ValueError("参数输入需要是实际文件")
     if path.suffix.lower() in (".h5",".hdf5",".hdf"):
         metadata = inspect_h5(path)
+        if shot_digest and metadata.get("archive_sha256") == shot_digest:
+            raise ValueError("不能将待验 shot 或相同副本用作独立展开参数")
         values = metadata.get("globals") if metadata["kind"] != "unreadable" else None
         if values is None:
             return None, finding("SUITE-GLOBALS","UNKNOWN",
@@ -164,13 +166,15 @@ def evaluate_suite(source:Path, *, shot_path=None, profile_path=None, globals_pa
     if profile is None:
         findings.append(finding("SUITE-PROFILE","UNKNOWN","缺少可配对的设备配置与物理时钟参数",
                                 kind="SOURCE"))
-    expected_globals, globals_finding = _expected_globals(globals_path)
+    shot = inspect_h5(shot_path, _paths(profile)) if shot_path else {}
+    shot_digest = shot.get("archive_sha256")
+    expected_globals, globals_finding = _expected_globals(globals_path, shot_digest)
     if globals_finding:
         findings.append(globals_finding)
     if connection_path:
-        if shot_path and connection_path.resolve() == shot_path.resolve():
-            raise ValueError("不能将被检查 shot 同时用作独立连接表")
         connection = inspect_h5(connection_path)
+        if shot_digest and connection.get("archive_sha256") == shot_digest:
+            raise ValueError("不能将待验 shot 或相同副本用作独立连接表")
         connection_digest = connection.get("connection_sha256") if connection["kind"]!="unreadable" else None
         evidence["independent_connection_sha256"] = connection_digest
         if connection_digest is None:
@@ -180,8 +184,6 @@ def evaluate_suite(source:Path, *, shot_path=None, profile_path=None, globals_pa
             if profile.get("connection_sha256",connection_digest) != connection_digest:
                 raise ValueError("设备配置的连接表摘要与独立输入不一致")
             profile = {**profile,"connection_sha256":connection_digest}
-    decode_paths=_paths(profile)
-    shot = inspect_h5(shot_path,decode_paths) if shot_path else {}
     evidence["shot"] = {k:shot[k] for k in
         ("kind","script_sha256","connection_sha256","compiled_sha256","archive_sha256",
          "append_layers","plugin_versions") if k in shot}
@@ -194,7 +196,8 @@ def evaluate_suite(source:Path, *, shot_path=None, profile_path=None, globals_pa
         if _normalized_kind(gap["reason"]):
             row["message"]="所选 HDF5 配对未通过。"+row["message"]
         findings.append(row)
-    if not pair_gaps:
+    paired = not any(row["status"] != "PASS" for row in findings)
+    if paired:
         findings.append(finding("SUITE-PAIR","PASS","源码、展开参数、连接表和版本均与输入证据一致",
                                 locations=[_loc("SCRIPT"),_loc("SHOT")],kind="SOURCE"))
     requested, source_gap = parse_requests(script,profile["tick_ns"] if profile else 1,
@@ -211,7 +214,7 @@ def evaluate_suite(source:Path, *, shot_path=None, profile_path=None, globals_pa
     extra = []
     mismatch = None
     compare_blockers = []
-    if profile is None or pair_gaps:
+    if not paired:
         compare_blockers.append("需补齐配对证据")
     else:
         inventory_gaps = verify_inventory(profile,shot)

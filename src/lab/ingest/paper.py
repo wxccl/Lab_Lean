@@ -54,7 +54,7 @@ def _normalize(value: str, *, tex: bool) -> str:
 def read_paper(source: Source, source_id: str) -> dict:
     targets: list[tuple] = []
     calibrations: list[tuple] = []
-    recognized_model = False
+    model_location = None
     other_models = False
     any_text = False
     for original, location in _locations(source):
@@ -71,7 +71,8 @@ def read_paper(source: Source, source_id: str) -> dict:
             calibrations.append((lo, hi, origin))
         elif line.casefold().startswith("model:"):
             if MODEL.fullmatch(line):
-                recognized_model = True
+                if model_location is None:
+                    model_location = origin
             else:
                 other_models = True
 
@@ -79,12 +80,13 @@ def read_paper(source: Source, source_id: str) -> dict:
     calibration = None
     goal_reason = "UNRECOGNIZED_GOAL"
     cal_reason = "UNRECOGNIZED_CALIBRATION"
-    if targets and (len({row[:2] for row in targets}) > 1 or (recognized_model and other_models)):
+    if targets and (len({row[:2] for row in targets}) > 1 or (model_location and other_models)):
         goal_reason = "AMBIGUOUS_GOAL"
-    elif targets and recognized_model and not other_models:
+    elif targets and model_location and not other_models:
         nominal, tolerance, origin = targets[0]
         goal = {"quantity": "theta_over_pi", "nominal": nominal, "tolerance": tolerance,
-                "model": "resonant_square_fixed_axis", "location": origin}
+                "model": "resonant_square_fixed_axis", "location": origin,
+                "model_location": model_location}
     if calibrations:
         if len({row[:2] for row in calibrations}) > 1:
             cal_reason = "AMBIGUOUS_CALIBRATION"

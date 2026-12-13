@@ -86,20 +86,22 @@ def _fixture(tmp, *, source=SCRIPT, globals_only=False, line=b"port0/line1",
     return request, shot, conf, expected
 
 
-def _run(tmp, inputs, expect, *, output="report"):
+def _run(tmp, inputs, expect, *, output="report", connection=None):
     script, shot, profile, expanded = inputs
-    original = _hashes(inputs)
+    protected = (*inputs, connection) if connection else inputs
+    original = _hashes(protected)
     env = {**os.environ, "PYTHONPATH": os.pathsep.join(
         p for p in (str(REPO / "src"), os.environ.get("PYTHONPATH")) if p),
         "PYTHONUTF8": "1"}
     completed = subprocess.run([
         sys.executable, "-m", "lab", "check", str(script), "--shot", str(shot),
         "--suite-profile", str(profile), "--globals", str(expanded),
+        *(["--connection", str(connection)] if connection else []),
         "--out", str(tmp / output), "--json",
     ], cwd=tmp, env=env, text=True, encoding="utf8",
         capture_output=True, timeout=30, check=False)
     assert completed.returncode == expect, (completed.stdout, completed.stderr)
-    assert _hashes(inputs) == original
+    assert _hashes(protected) == original
     report = json.loads(completed.stdout)
     assert report["exit_code"] == expect
     return report
@@ -113,6 +115,16 @@ def test_paired_compiled_equality_is_deterministic_and_read_only(tmp_path):
     assert a == b
 
 
+def test_report_directory_cannot_overwrite_expanded_input(tmp_path):
+    script, shot, profile, expanded = _fixture(tmp_path)
+    evidence = expanded.rename(tmp_path / "report.json")
+    # The selected input is protected even if it resembles a previous report.
+    evidence.write_text('{"overall":1,"findings":2,"checked_scope":3,"exit_code":4}', encoding="utf8")
+    report = _run(tmp_path, (script, shot, profile, evidence), 3, output=".")
+    assert report["overall"] == "ERROR"
+    assert not (tmp_path / "index.html").exists()
+
+
 def test_first_difference_is_the_one_tick_digital_edge(tmp_path):
     report = _run(tmp_path, _fixture(tmp_path, source=SCRIPT.replace("100*tick", "101*tick")), 1)
     assert report["overall"] == "FAIL"
@@ -120,6 +132,33 @@ def test_first_difference_is_the_one_tick_digital_edge(tmp_path):
     assert item["channel"] == "gate"
     assert item["first_tick"] == 100
     assert "101" in json.dumps(item) and "100" in json.dumps(item)
+
+
+@pytest.mark.parametrize("role", ["globals", "connection"])
+@pytest.mark.parametrize("duplicate", [False, True])
+def test_shot_cannot_supply_its_own_independent_anchor(tmp_path, role, duplicate):
+    source, shot, profile, expanded = _fixture(tmp_path)
+    anchor = shot
+    if duplicate:
+        anchor = tmp_path / "duplicate.h5"
+        anchor.write_bytes(shot.read_bytes())
+    inputs = (source, shot, profile, anchor if role == "globals" else expanded)
+    report = _run(tmp_path, inputs, 3, connection=anchor if role == "connection" else None)
+    assert report["overall"] == "INVALID"
+    assert "shot" in report["findings"][0]["message"]
+
+
+def test_explicit_connection_evidence_must_be_verified_even_with_profile_digest(tmp_path):
+    inputs = _fixture(tmp_path)
+    anchor = tmp_path / "known-ct.h5"
+    assert _run(tmp_path, inputs, 0, connection=anchor)["overall"] == "PASS"
+    with h5py.File(anchor, "w"):
+        pass
+    report = _run(tmp_path, inputs, 2, connection=anchor)
+    assert report["overall"] == "UNKNOWN"
+    assert "SUITE-CONNECTION" in report["root_causes"]
+    assert report["first_mismatch"] is None
+    assert all(row["id"] != "SUITE-PAIR" for row in report["findings"])
 
 
 @pytest.mark.parametrize("changes", [

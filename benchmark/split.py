@@ -1,4 +1,4 @@
-"""Check declared benchmark families and byte-identical inputs before scoring."""
+"""Check benchmark families, identical files and text copied across platforms."""
 from hashlib import sha256
 import json
 from pathlib import PurePosixPath
@@ -30,6 +30,16 @@ def digest(path):
     with path.open("rb") as stream:
         for block in iter(lambda: stream.read(128 * 1024), b""):
             h.update(block)
+    return h.hexdigest()
+
+
+def _text_digest(path):
+    # Keep byte hashes in receipts. Compare text across Git LF / CRLF checkouts
+    # separately so a line-ending conversion cannot hide a shared input.
+    h = sha256()
+    with path.open("rb") as stream:
+        for line in stream:
+            h.update(line.replace(b"\r\n", b"\n"))
     return h.hexdigest()
 
 
@@ -96,12 +106,17 @@ def split_index(manifests):
     groups = {}
     for manifest, data in manifests:
         for case in data["cases"]:
-            index = groups.setdefault(case["split"],{k:set() for k in ("family","origin","case","content")})
+            index = groups.setdefault(case["split"],{k:set() for k in ("family","origin","case","content","text")})
             index["case"].add(case["id"].casefold())
             family = case["family"].strip().casefold()
             index["family"].add(family)
             index["origin"].update(x.strip().casefold() for x in case["origins"])
-            index["content"].update(fingerprints(contained(manifest.parent,case["input"])).values())
+            source = contained(manifest.parent, case["input"])
+            for relative, checksum in fingerprints(source).items():
+                index["content"].add(checksum)
+                path = source if relative == "." else source / relative
+                if path.suffix.lower() in {".py", ".txt", ".md", ".tex", ".json"}:
+                    index["text"].add(_text_digest(path))
     return groups
 
 
@@ -116,4 +131,4 @@ def verify_isolation(manifests):
         overlap["family_or_origin"] = len(family_origins)
     if overlap:
         raise ValueError(f"benchmark split leakage by group count {overlap}")
-    return {"status":"PASS","checked":["case","family","origin","content"]}
+    return {"status":"PASS","checked":["case","family","origin","content","text"]}

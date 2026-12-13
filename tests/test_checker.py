@@ -37,6 +37,23 @@ def test_nested_frozen_source_and_read_only_partial(tmp_path):
     assert "31/100" in report_html(result)
 
 
+def test_model_origin_is_rechecked_and_legacy_locks_remain_valid(tmp_path):
+    out, project = _project(tmp_path)
+    goal = project["goal"]
+    assert goal["location"]["line"] == 2
+    assert goal["model_location"]["line"] == 1
+    goal["model_location"] = goal["location"]
+    assert evaluate(out, project, make_lock(project), only="CTRL-002")["overall"] == "INVALID"
+
+    del goal["model_location"]
+    lock = make_lock(project)
+    result = evaluate(out, validate_project(out, project), lock, only="CTRL-002")
+    assert result["overall"] == "FAIL"
+    angle = next(row for row in result["findings"] if row["id"] == "CTRL-002")
+    assert {"source_id": goal["location"]["source_id"], "line": 1} in angle["locations"]
+    assert make_lock(project) == lock
+
+
 def test_stale_during_extraction(tmp_path, monkeypatch):
     out, project = _project(tmp_path)
     sequence = out / "source/sequence/pulse.py"

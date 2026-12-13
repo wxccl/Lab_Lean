@@ -13,6 +13,8 @@ lab check request.py --shot shot.h5 --suite-profile profile.json --globals expan
 
 ## 交互与状态
 
+将待验 shot 原件或字节相同的副本提供给 `--globals` 或 `--connection` 会得到 INVALID。即使设备配置已有摘要，显式提供的连接表也必须可核验，缺表时返回 UNKNOWN。归档摘要可以识别相同副本。重新导出的参数和连接表仍需由提供者确认独立来源。
+
 | 结果 | 退出码 | 解释 |
 |---|---:|---|
 | PASS | 0 | 已声明的通过范围内，独立回读和请求有效轨迹一致 |

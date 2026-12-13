@@ -42,6 +42,32 @@ def test_field_matching_includes_physical_origin_and_strict_numeric_types():
     assert "pulse.start" not in rows
 
 
+def test_model_is_scored_at_its_own_declaration():
+    project = {"goal": {"model": "square", "location": {"line": 1}, "model_location": {"line": 2}}}
+    labels = {"goal.model": {"value": "square", "location": {"line": 2}}}
+    assert rating.score_fields(project, labels, labels)[0]["correct"]
+
+
+def test_later_false_pass_blocks_release_even_on_noncritical_case(tmp_path, monkeypatch):
+    source = tmp_path / "input.txt"
+    source.write_text("sample", encoding="utf-8")
+    item = case("demo", "dev", source.name, "family", ["origin"])
+    item["command"] = "check"
+    manifest = write(tmp_path / "dev.json", {"schema_version": 1, "cases": [item]})
+    gold = write(tmp_path / "gold.json", {"schema_version": 1, "cases": {"demo": {"verdict": "FAIL"}}})
+    trials = iter([(1, "FAIL"), (0, "PASS")])
+
+    def invoke(*args):
+        code, verdict = next(trials)
+        return code, json.dumps({"overall": verdict, "exit_code": code})
+
+    monkeypatch.setattr(rating, "invoke", invoke)
+    score = rating.evaluate(manifest, gold, tmp_path / "out", executable=["unused"])
+    assert score["cases"][0]["trial_verdicts"] == ["FAIL", "PASS"]
+    assert score["gate"]["status"] == "FAIL"
+    assert score["gate"]["dangerous_false_passes"] == ["demo"]
+
+
 def test_first_fault_only_scores_the_leading_finding_with_matching_source():
     report = {"root_causes":["CTRL","TIME"],"sources":[{"id":"S001","path":"source/p.py"}],
               "findings":[{"id":"CTRL","locations":[{"source_id":"S001","line":9}]},
@@ -65,12 +91,12 @@ def test_rates_never_convert_empty_denominators_to_passing_rates():
     assert result["repeat_agreement"] == rating.metric(3,3)
 
 
-@pytest.mark.parametrize("overlap",["family","cross_axis","content"])
+@pytest.mark.parametrize("overlap",["family","cross_axis","content","line_endings"])
 def test_leakage_detects_origin_alias_and_byte_identical_input(tmp_path, overlap):
     left = tmp_path/"dev.txt"
     right = tmp_path/"blind.txt"
-    left.write_text("alpha",encoding="utf-8")
-    right.write_text("alpha" if overlap=="content" else "beta",encoding="utf-8")
+    left.write_bytes(b"alpha\n")
+    right.write_bytes({"content": b"alpha\n", "line_endings": b"alpha\r\n"}.get(overlap, b"beta"))
     a = case("dev","dev",left.name,"family-A",["paper-A","capture-template"])
     b = case("secret","blind",right.name,"family-A" if overlap=="family" else "family-B",
              ["family-A" if overlap=="cross_axis" else "paper-B"])

@@ -1,4 +1,5 @@
 import LabLean
+import Lean
 
 open LabLean
 
@@ -15,28 +16,46 @@ example : ¬ (0 ≤ (31 : Int) ∧ 0 < (99 : Int) ∧ (99 : Int) ≤ 101 ∧
       0 ≤ (31 : Int) ∧ 0 < p ∧ 59 * p ≤ 200 * 31 ∧ 200 * 31 ≤ 61 * p) :=
   Angle.counterexample
 
-#print axioms Angle.check_sound
-#print axioms Angle.check_iff
-#print axioms Angle.counterexample
-#print axioms Rounding.time_round_nearest
-#print axioms Suite.flatten_preserves
-#print axioms Suite.schedule_sound
-#print axioms Calibration.valid_at
-#print axioms Certificates.check_sound
-#print axioms Certificates.checked_domain
-#print axioms Certificates.outward_sound
-#print axioms Certificates.threshold_from_outward
-#print axioms Certificates.compose_integer_bounds
-#print axioms Certificates.relative_outward_sound
-#print axioms Certificates.relative_outward_encloses
-#print axioms Certificates.check_relative_sound
-#print axioms Certificates.check_relative_domain_sound
-#print axioms Certificates.geometric_tail_cap_sound
-#print axioms Science.pair_keeps_number_magnetization
-#print axioms Science.matched_same_phase_peak
-#print axioms Drive.phaseNormalized
-#print axioms Drive.phaseExample
-#print axioms Drive.phaseWrongSign
-#print axioms Drive.rabiExposureExample
-#print axioms Parity.range
-#print axioms Parity.flip_bound
+-- Resolve every name at elaboration time and reject unapproved transitive
+-- dependencies, including sorryAx, even when the theorem itself elaborates.
+run_cmd do
+  let allowed := #[``propext, ``Classical.choice, ``Quot.sound]
+  let declarations := #[
+    ``Angle.check_sound,
+    ``Angle.check_complete,
+    ``Angle.check_iff,
+    ``Angle.reject,
+    ``Angle.example_pass,
+    ``Angle.counterexample,
+    ``Rounding.time_round_nearest,
+    ``Suite.flatten_preserves,
+    ``Suite.schedule_sound,
+    ``Calibration.calibration_valid,
+    ``Calibration.valid_at,
+    ``Certificates.check_sound,
+    ``Certificates.coverage,
+    ``Certificates.checked_domain,
+    ``Certificates.outward_sound,
+    ``Certificates.threshold_from_outward,
+    ``Certificates.compose_integer_bounds,
+    ``Certificates.relative_outward_sound,
+    ``Certificates.relative_outward_encloses,
+    ``Certificates.check_relative_sound,
+    ``Certificates.check_relative_domain_sound,
+    ``Certificates.geometric_tail_cap_sound,
+    ``Science.pair_keeps_number_magnetization,
+    ``Science.pair_blocked_at_boundary,
+    ``Science.matched_same_phase_peak,
+    ``Drive.phaseNormalized,
+    ``Drive.phaseExample,
+    ``Drive.phaseWrongSign,
+    ``Drive.rabiExposureExample,
+    ``Parity.range,
+    ``Parity.flip_bound
+  ]
+  for decl in declarations do
+    let dependencies ← Lean.collectAxioms decl
+    let unexpected := dependencies.filter fun dep => !allowed.contains dep
+    if !unexpected.isEmpty then
+      throwError "{decl} has unapproved axioms {unexpected}"
+    Lean.logInfo m!"{decl} depends on {dependencies}"

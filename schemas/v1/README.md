@@ -6,7 +6,7 @@
 |---|---|
 | project.json | schema_version、profile、sources、goal、calibration、pulse、gaps |
 | sources 元素 | id、path、role、sha256。路径为 source/ 下的相对路径 |
-| goal | quantity、nominal、tolerance、model、location。可以为 null |
+| goal | quantity、nominal、tolerance、model、location、model_location。可以为 null。location 指向目标，model_location 指向首个匹配的模型声明。旧版缺后者时从已锁定的来源重建 |
 | calibration | lo、hi、unit、location。可以为 null |
 | pulse | channel、start、end、unit、on_location、off_location。可以为 null |
 | location | source_id 与行号或页码。可附列号 |

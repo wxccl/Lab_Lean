@@ -129,18 +129,41 @@ def _fault(status, message, *, item="PROJECT-001"):
     }
 
 
-def _persist_report(writer, directory, report):
+def _persist_report(writer, directory, report, *, inputs=()):
     if (directory.exists() and not directory.is_dir()) or _link(directory):
         raise ValueError("报告路径不可写")
     directory.mkdir(exist_ok=True)
     with tempfile.TemporaryDirectory(prefix=".lab-report-", dir=directory.parent) as stage:
         temporary = Path(stage)
         writer(temporary, report)
+        protected = {path.expanduser().resolve() for path in inputs if path is not None}
         for file in temporary.iterdir():
-            if not file.is_file() or _link(file) or _link(directory / file.name):
+            target = directory / file.name
+            if not file.is_file() or _link(file) or _link(target):
                 raise ValueError("报告文件路径无效")
+            if target.resolve() in protected:
+                raise ValueError("报告文件不能覆盖输入")
+            if target.exists():
+                _validate_replacement(target, file)
         for file in temporary.iterdir():
             os.replace(file, directory / file.name)
+
+
+def _validate_replacement(target, staged):
+    """Do not replace unrelated inputs in a user-selected report directory."""
+    if not target.is_file():
+        raise ValueError("报告文件路径无效")
+    if target.name == "report.json":
+        previous = read_json(target)
+        if isinstance(previous, dict) and {"overall", "findings", "checked_scope", "exit_code"} <= previous.keys():
+            return
+    elif target.name == "index.html":
+        with target.open("rb") as stream:
+            if "<title>LabLean 核验报告</title>".encode() in stream.read(512):
+                return
+    elif target.stat().st_size == staged.stat().st_size and target.read_bytes() == staged.read_bytes():
+        return
+    raise ValueError(f"报告目录已有同名文件 {target.name}，请使用独立目录")
 
 
 def _check(args):
@@ -220,7 +243,8 @@ def _check_suite(args):
         report = _fault("ERROR", f"Suite 检查器发生 {type(exc).__name__}", item="SUITE-INPUT")
     if report_path is not None:
         try:
-            _persist_report(write_report, report_path, report)
+            _persist_report(write_report, report_path, report,
+                            inputs=(source, args.shot, args.suite_profile, args.run_globals, args.connection))
         except (OSError, ValueError) as exc:
             report = _fault("ERROR", f"无法写入本次报告。{exc}", item="SUITE-INPUT")
             report_path = None
@@ -257,7 +281,7 @@ def _check_batch(args):
         report = _fault("ERROR",f"批次检查器发生 {type(exc).__name__}",item="BATCH-INPUT")
     if report_path is not None:
         try:
-            _persist_report(write_report,report_path,report)
+            _persist_report(write_report, report_path, report, inputs=(source, args.suite_profile))
         except (OSError,ValueError) as exc:
             report = _fault("ERROR",f"无法写入批次报告。{exc}",item="BATCH-INPUT")
             report_path = None
@@ -295,7 +319,7 @@ def _check_science(args, project):
         try:
             def writer(directory,payload):
                 science_writer(directory,payload,proof_file,proof_text)
-            _persist_report(writer,report_path,report)
+            _persist_report(writer, report_path, report, inputs=(source,))
         except (OSError,ValueError) as exc:
             report = _fault("ERROR",f"无法写入科学报告。{exc}",item="SCIENCE-INPUT")
             report_path = None

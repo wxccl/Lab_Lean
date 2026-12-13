@@ -142,6 +142,8 @@ def _angle(facts: dict, timing: dict) -> tuple[dict, tuple[int, int, int, int | 
     locations = [pulse["off_location"], pulse["on_location"]]
     if goal:
         locations.append(goal["location"])
+        if goal["model_location"] != goal["location"]:
+            locations.append(goal["model_location"])
     if cal:
         locations.append(cal["location"])
     if goal is None or cal is None:
@@ -221,8 +223,15 @@ def evaluate(project_dir: Path, project: dict[str, Any], lock: dict[str, Any], *
                     raise
             else:
                 stale = _verify_snapshots(project_dir, sources)
-        if not stale and any(project[key] != facts[key] for key in ("goal", "calibration", "pulse", "gaps")):
-            raise ValueError("工程规格与从来源重建的事实不一致")
+        if not stale:
+            # Older v1 locks predate the separate model citation. Use the
+            # reconstructed citation in reports, preserving the locked bytes.
+            expected = facts
+            if facts["goal"] and project["goal"] and "model_location" not in project["goal"]:
+                expected = dict(facts, goal=facts["goal"].copy())
+                del expected["goal"]["model_location"]
+            if any(project[key] != expected[key] for key in ("goal", "calibration", "pulse", "gaps")):
+                raise ValueError("工程规格与从来源重建的事实不一致")
     except (ValueError, OSError, KeyError) as exc:
         return _invalid(sources, str(exc), only)
 

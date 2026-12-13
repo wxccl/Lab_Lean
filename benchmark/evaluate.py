@@ -21,7 +21,7 @@ FIELD_LOCATIONS = {
     "goal.quantity":"goal.location",
     "goal.nominal":"goal.location",
     "goal.tolerance":"goal.location",
-    "goal.model":"goal.location",
+    "goal.model":"goal.model_location",
     "calibration.lo":"calibration.location",
     "calibration.hi":"calibration.location",
     "calibration.unit":"calibration.location",
@@ -219,7 +219,7 @@ def run_case(case, original, directory, executable, repetitions):
         raise ValueError("benchmark source bytes changed during run")
     first = observations[0]
     stable = all(obs==first for obs in observations[1:]) if repetitions>1 else None
-    return first,stable,baseline
+    return first,stable,baseline,[obs["actual"] for obs in observations]
 
 
 def load_gold(path, ids):
@@ -268,10 +268,11 @@ def evaluate(manifest, gold, output, *, executable, repeats=2, against=None):
                source.is_dir() and path.resolve().is_relative_to(source.resolve())
                for path in (gold,manifest,output)):
             raise ValueError("benchmark inputs may not include the score key, manifest, or output")
-        observed,reproducible,hashes = run_case(case,source,output/case["id"],executable,repeats)
+        observed,reproducible,hashes,verdicts = run_case(case,source,output/case["id"],executable,repeats)
         rows.append({"id":case["id"],"family":case["family"],"split":case["split"],
                      "source_kind":case["source_kind"],"expected":label["verdict"],
-                     "actual":observed["actual"],"critical":label.get("critical",False),
+                     "actual":observed["actual"],"trial_verdicts":verdicts,
+                     "critical":label.get("critical",False),
                      "formalize_exit":observed["formalize_exit"],"check_exit":observed["check_exit"],
                      "fields":score_fields(observed["project"],label.get("fields",{}),ontology)
                               if case["command"]=="formalize-check" else [],
@@ -280,7 +281,7 @@ def evaluate(manifest, gold, output, *, executable, repeats=2, against=None):
     critical = [row for row in rows if row["critical"] and
                 (row["actual"]!=row["expected"] or row["reproducible"] is False
                  or row["root"] is not None and not row["root"]["first_position"])]
-    dangerous = [row for row in rows if row["actual"]=="PASS" and row["expected"]!="PASS"]
+    dangerous = [row for row in rows if "PASS" in row["trial_verdicts"] and row["expected"]!="PASS"]
     result = {"schema_version":1,"manifest_sha256":digest(manifest),"gold_sha256":digest(gold),
               "isolation":isolation,"field_ontology":sorted(ontology),"repeats":repeats,
               "overall":aggregate(rows),"by_source_kind":{},"by_split":{},"by_family":{},

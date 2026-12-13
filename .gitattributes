@@ -3,3 +3,6 @@
 *.hdf5 binary
 *.hdf binary
 examples/gps_wigner/**/*.json text eol=lf
+benchmark/dev/*.json text eol=lf
+benchmark/dev/inputs/**/*.txt text eol=lf
+benchmark/dev/inputs/**/*.py text eol=lf
