@@ -18,6 +18,33 @@ def text_file(directory: Path, name: str, text: str) -> Path:
     path.write_text(text, encoding="utf-8")
     return path
 
+@pytest.mark.parametrize(("content", "reason", "line"), [
+    ("# legacy input\nprint 'sample'\n" + EDGES, "LEGACY_PRINT_SYNTAX", 2),
+    ("# large module\nimport math\n" + "sample = 1\n" * 400, "SEQUENCE_LIMIT", 2),
+])
+def test_unsupported_module_retains_source_location(tmp_path, capsys, content, reason, line):
+    from lab.cli import main
+
+    source = text_file(tmp_path, "request.py", content)
+    project = tmp_path / "request.lab"
+    assert main(["formalize", str(source), "--out", str(project)]) == 0
+    capsys.readouterr()
+    assert main(["check", str(project), "--json"]) == 2
+    report = json.loads(capsys.readouterr().out)
+    timing = next(item for item in report["findings"] if item["id"] == "TIME-001")
+    assert report["overall"] == timing["status"] == "UNKNOWN"
+    assert timing["actual"] == reason
+    assert timing["locations"] == [{"source_id": "S001", "line": line}]
+
+
+def test_incomplete_python_remains_invalid(tmp_path):
+    from lab.ingest.files import IntakeError
+
+    source = text_file(tmp_path, "broken.py", "gate.go_low(\n")
+    with pytest.raises(IntakeError, match="invalid Python syntax"):
+        generate(source, tmp_path / "out")
+
+
 def test_paper_and_sequence_are_independent(tmp_path):
     study = tmp_path / "合成材料"
     study.mkdir()

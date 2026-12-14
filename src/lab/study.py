@@ -11,6 +11,7 @@ PROFILE = "study-v1"
 MAX_RUNS = 32
 MAX_HDF = 256 * 1024 * 1024
 _IDENT = re.compile(r"[A-Za-z0-9_-]{1,64}")
+_CLOCK = re.compile(r"[A-Za-z0-9_-]+(?:\.[A-Za-z0-9_-]+)*")
 _SHA = re.compile(r"[a-f0-9]{64}")
 
 # These are minimum obligations even when the manifest's require list omits one.
@@ -92,7 +93,7 @@ def _validate(study):
         raise ValueError("实验数量超出范围")
     experiment_ids, count = set(), 0
     for experiment in experiments:
-        _object(experiment, {"id", "runs"}, "实验")
+        _object(experiment, {"id", "runs"}, "实验", optional={"links"})
         eid, runs = experiment["id"], experiment["runs"]
         if not _identifier(eid) or eid in experiment_ids or not isinstance(runs, list) or not runs:
             raise ValueError("实验 ID 无效、重复或没有实例")
@@ -127,6 +128,24 @@ def _validate(study):
                 validate_independent_target(run.get("target"))
             elif "target" in run or "binding" in run:
                 raise ValueError("批次和科学实例的命题由已固定的原生 JSON 提供")
+        _validate_links(experiment)
+
+
+def _validate_links(experiment):
+    links = experiment.get("links", [])
+    if not isinstance(links, list) or len(links) > MAX_RUNS:
+        raise ValueError("实验关联表无效")
+    kinds = {run["id"]: run["kind"] for run in experiment["runs"]}
+    seen = set()
+    for link in links:
+        _object(link, {"angle", "shot", "tick_ns"}, "角度与编译时序关联")
+        for key, kind in (("angle", "rabi-square-v1"), ("shot", "suite-shot-v1")):
+            rid = link[key]
+            if not _identifier(rid) or kinds.get(rid) != kind or rid in seen:
+                raise ValueError("关联必须在同一实验内唯一配对角度与编译时序实例")
+            seen.add(rid)
+        if type(link["tick_ns"]) is not int or not 0 < link["tick_ns"] <= 10**15:
+            raise ValueError("关联必须声明正整数 tick_ns")
 
 
 def _ratio(value):
@@ -146,9 +165,10 @@ def _validate_rabi(run):
             continue
         if type(line) is not int or not 1 <= line <= 512 * 1024:
             raise ValueError("声明位置需为正整数行号")
-    for key in ("channel", "clock"):
-        if not _identifier(binding[key]):
-            raise ValueError("绑定必须声明通道和时钟")
+    clock = binding["clock"]
+    if (not _identifier(binding["channel"]) or not isinstance(clock, str)
+            or len(clock) > 200 or not _CLOCK.fullmatch(clock)):
+        raise ValueError("绑定必须声明通道和时钟")
     _object(target, {"quantity", "nominal", "tolerance", "quantifier"}, "方脉冲目标")
     if target["quantity"] != "theta_over_pi" or target["quantifier"] != "forall":
         raise ValueError("方脉冲目标只支持全域角度比")
@@ -363,11 +383,13 @@ def _case(root, i, run, available, stale):
 
 def _evaluate_runs(root, study, available, stale):
     findings, runs, required, missing = [], [], [], []
+    leaves = {}
     used = set()
     for i, (eid, run) in enumerate(_runs(study), 1):
         prefix = f"{eid}.{run['id']}"
         used.update(run["inputs"].values())
         leaf = _case(root, i, run, available, stale)
+        leaves[eid, run["id"]] = leaf
         minimum = _LAYOUTS.get(run["kind"], (None, None, ()))[2]
         # Native obligations are produced by the invoked checker. The scope can add
         # obligations, including an empirical requirement, but cannot subtract them.
@@ -387,7 +409,89 @@ def _evaluate_runs(root, study, available, stale):
                      "overall": outcome, "technical": leaf.get("technical", "OK"), "required": keys,
                      "first_mismatch": first, "missing": unresolved,
                      "checked_scope": leaf.get("checked_scope", "PARTIAL")})
-    return findings, runs, required, missing, used
+    return findings, runs, required, missing, used, leaves
+
+
+def _link_finding(id, status, message, *, blocked_by=(), **kwargs):
+    from .suite.verify import finding
+
+    row = finding(id, status, message, kind="WORKFLOW", **kwargs)
+    row["blocked_by"] = list(blocked_by)
+    row["recheck"] = f"lab check <study.lab> --explain {id}"
+    return row
+
+
+def _check_link(experiment, index, link, by_id, leaves, available):
+    from fractions import Fraction
+    from .ingest.files import read_source
+    from .ingest.sequence import parse_sequence
+
+    eid = experiment["id"]
+    angle, shot = by_id[link["angle"]], by_id[link["shot"]]
+    id = f"{eid}.{angle['id']}.STUDY-LINK"
+    locations = [{"source_id": "@study", "span": f"/experiments/{index}/links"}]
+    angle_items = {row["id"]: row["status"] for row in leaves[eid, angle["id"]]["findings"]}
+    shot_leaf = leaves[eid, shot["id"]]
+    request = shot_leaf.get("evidence", {}).get("requested_target_window")
+    if request is None or any(angle_items.get(key) != "PASS" for key in ("SOURCE-001", "TIME-001")):
+        return _link_finding(id, "UNKNOWN", "缺少可绑定的角度边沿、设备通道或唯一请求高窗",
+                             locations=locations,
+                             fix="提供已核对的方脉冲和对应 Suite 数字请求")
+    sid = angle["inputs"]["sequence"]
+    source = available[sid]
+    pulse, _, _, _ = parse_sequence(read_source(source, source.parent), sid, include_tick_declaration=True)
+    if pulse is None:
+        return _link_finding(id, "UNKNOWN", "方脉冲不能重建", locations=locations)
+    expected = {"clock": angle["binding"]["clock"], "tick_ns": link["tick_ns"],
+                **{key: pulse[key] for key in ("channel", "start", "end")}}
+    actual = {key: request[key] for key in expected}
+    if "tick_seconds" in pulse:
+        source_tick_ns = Fraction(pulse["tick_seconds"]) * 10**9
+        if source_tick_ns != link["tick_ns"]:
+            return _link_finding(id, "FAIL", "角度脚本声明的 tick 与关联时基不一致",
+                                 locations=[*locations, {"source_id": sid, "line": pulse["tick_line"]}],
+                                 expected=link["tick_ns"], actual=str(source_tick_ns),
+                                 witness={"field": "tick_ns"})
+    for key in ("clock", "tick_ns", "channel", "start", "end"):
+        if expected[key] == actual[key]:
+            continue
+        if key in {"start", "end"}:
+            edge = "on" if key == "start" else "off"
+            locations.extend([pulse[f"{edge}_location"],
+                              {"source_id": shot["inputs"]["script"], "line": request[f"{edge}_line"]}])
+        elif key in {"clock", "tick_ns"}:
+            locations.append({"source_id": shot["inputs"]["suite_profile"]})
+        return _link_finding(id, "FAIL", "角度实例和设备请求的关联不一致", locations=locations,
+                             expected=expected, actual=actual,
+                             witness={"field": key, "angle": expected[key], "request": actual[key]},
+                             fix="按原始实验条件核对同一时基、通道与门控边沿")
+    compare = next((row for row in shot_leaf["findings"] if row["id"] == "SUITE-COMPARE"), {})
+    if compare.get("status") != "PASS":
+        return _link_finding(id, "UNKNOWN", "角度与请求边沿一致，编译链的对应仍缺证据",
+                             locations=locations, expected=expected, actual=actual,
+                             blocked_by=[f"{eid}.{shot['id']}.SUITE-COMPARE"],
+                             fix="补齐独立编译配对与一致轨迹")
+    return _link_finding(id, "PASS", "角度、请求和已配对编译载荷使用同一数字高窗",
+                         locations=locations, expected=expected, actual=actual)
+
+
+def _evaluate_links(study, leaves, available):
+    for index, experiment in enumerate(study["experiments"]):
+        pulse_runs = {run["id"]: run for run in experiment["runs"]
+                      if run["kind"] in {"rabi-square-v1", "suite-shot-v1"}}
+        if len({run["kind"] for run in pulse_runs.values()}) != 2:
+            continue
+        links = experiment.get("links", [])
+        linked = {link[key] for link in links for key in ("angle", "shot")}
+        unlinked = sorted(pulse_runs.keys() - linked)
+        if unlinked:
+            yield _link_finding(
+                f"{experiment['id']}.STUDY-LINK", "UNKNOWN", "同一实验内的角度与编译时序缺少明确关联",
+                locations=[{"source_id": "@study", "span": f"/experiments/{index}"}],
+                actual={"unlinked": unlinked},
+                fix="逐一指定 angle、shot 与共同 tick_ns，并由验收方核对共同时间原点")
+        for link in links:
+            yield _check_link(experiment, index, link, pulse_runs, leaves, available)
 
 
 def check_study(root, expected=None, *, filtered=False):
@@ -403,7 +507,11 @@ def check_study(root, expected=None, *, filtered=False):
     snapshot = root / "source"
     with TemporaryDirectory(prefix="lab-study-") as temporary:
         available, stale = _sources(study, snapshot, Path(temporary))
-        findings, runs, required, missing, used = _evaluate_runs(root, study, available, stale)
+        findings, runs, required, missing, used, leaves = _evaluate_runs(root, study, available, stale)
+        links = list(_evaluate_links(study, leaves, available))
+        findings.extend(links)
+        required.extend(row["id"] for row in links)
+        missing.extend(row["id"] for row in links if row["status"] == "UNKNOWN")
     _, last_stale = _sources(study, snapshot)
     if last_stale != stale or _load_manifest(_actual_file(root, ("study.json",)))[0] != raw:
         raise ValueError("检查期间清单或来源发生变化，请重新核验")
@@ -419,6 +527,7 @@ def check_study(root, expected=None, *, filtered=False):
     if missing:
         reasons.append("UNRESOLVED_REQUIRED")
     outcomes = {run["overall"] for run in runs}
+    outcomes.update(row["status"] for row in links)
     if outcomes & {"INVALID", "ERROR"}:
         overall = "ERROR" if "ERROR" in outcomes else "INVALID"
     elif "FAIL" in outcomes:
@@ -443,7 +552,7 @@ def check_study(root, expected=None, *, filtered=False):
                 run["overall"] in {"PASS", "FAIL"} and not run["missing"] for run in runs)},
             "root_causes": [row["id"] for row in findings if rank.get(row["status"], 3) < 3
                             or row["id"] in missing],
-            "first_mismatch": next((run["first_mismatch"] for run in runs if run["first_mismatch"]), None),
+            "first_mismatch": next((row for row in findings if row["status"] == "FAIL"), None),
             "acceptance": acceptance(required, missing=missing, excluded=excluded, reasons=reasons,
                                      expected=expected, actual=actual, eligible=overall == "PASS",
                                      declared=expected is not None)}

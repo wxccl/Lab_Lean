@@ -91,20 +91,26 @@ def call_diagnostic(source: Source, line: int) -> dict | None:
     return None
 
 
-def parse_sequence(source: Source, source_id: str) -> tuple[dict | None, str, str, int | None]:
+def parse_sequence(source: Source, source_id: str, *,
+                   include_tick_declaration: bool = False) -> tuple[dict | None, str, str, int | None]:
     """Return the pulse or the first known unsupported source line."""
     text = source.as_text()
     try:
         tree = ast.parse(text, filename=source.name)
     except (SyntaxError, ValueError, RecursionError) as exc:
         line = getattr(exc, "lineno", None)
+        if isinstance(exc, SyntaxError) and exc.msg.startswith("Missing parentheses in call to 'print'"):
+            return (None, "LEGACY_PRINT_SYNTAX",
+                    f"{source.name}:{line}。检测到旧式 print 语句，无法静态重建时序。", line)
         raise IntakeError(f"invalid Python syntax: {source.name}:{line or 1}") from exc
 
     if sum(1 for _ in ast.walk(tree)) > AST_LIMIT:
-        return None, "SEQUENCE_LIMIT", f"{source.name} 的语法节点数超过静态提取上限。", None
+        # The limit applies to the whole module. Cite its first statement.
+        return None, "SEQUENCE_LIMIT", f"{source.name} 的语法节点数超过静态提取上限。", tree.body[0].lineno
 
     values = {"tick": Amount(Fraction(1), True)}
     assigned_tick = False
+    tick_declaration = {}
     edges: list[tuple[str, str, int, int]] = []
     try:
         for index, stmt in enumerate(tree.body):
@@ -118,6 +124,8 @@ def parse_sequence(source: Source, source_id: str) -> tuple[dict | None, str, st
                     if assigned_tick or len(values) > 1 or edges or val.in_ticks or val.value <= 0:
                         raise OutsideSubset(stmt, "tick 必须在使用前绑定一次，且取值为正")
                     assigned_tick = True
+                    if include_tick_declaration:
+                        tick_declaration = {"tick_seconds": str(val.value), "tick_line": stmt.lineno}
                 else:
                     if any(edge[0] == name for edge in edges):
                         raise OutsideSubset(stmt, "脉冲通道不能重新绑定")
@@ -148,4 +156,5 @@ def parse_sequence(source: Source, source_id: str) -> tuple[dict | None, str, st
         "channel": on[0], "start": on[2], "end": off[2], "unit": "tick",
         "on_location": {"source_id": source_id, "line": on[3]},
         "off_location": {"source_id": source_id, "line": off[3]},
+        **tick_declaration,
     }, "", "", None

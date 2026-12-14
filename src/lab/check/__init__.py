@@ -266,6 +266,15 @@ def evaluate_facts(facts, sources, *, only=None, diagnostics=None):
     selection = ({only} | _chain(only)) if only else set(DEPENDENCIES)
     timing = (_time(facts["pulse"], warning_locations.get("GAP-SEQ"))
               if "TIME-001" in selection else None)
+    if timing and timing["status"] == "UNKNOWN":
+        for gap in facts.get("gaps", []):
+            if gap["reason"] in {"SEQUENCE_LIMIT", "LEGACY_PRINT_SYNTAX"}:
+                message = gap["message"]
+                if gap["reason"] == "SEQUENCE_LIMIT":
+                    message += "位置指向模块首条语句。"
+                timing.update(message=message, actual=gap["reason"],
+                              fix="附上经复核的单通道静态请求及原脚本对应位置")
+                break
     if timing and "call" in warning_locations:
         detail = warning_locations["call"]
         timing.update(status=detail["status"], actual=detail)

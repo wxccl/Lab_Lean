@@ -185,6 +185,21 @@ def _high_window(channel, decoded):
     return rows[-2], rows[-1]
 
 
+def _requested_window_evidence(profile, target, requested):
+    """Expose the exact source window and its declared NI clock for study links."""
+    channel = target["channel"]
+    device = next((ni for ni in profile.get("ni", []) if channel in ni.get("digital", {})), None)
+    rows = sorted((row for row in requested if row["channel"] == channel),
+                  key=lambda row: row["tick"])
+    window = _high_window(channel, rows)
+    if device is None or window is None or len({row["tick"] for row in rows}) != len(rows):
+        return None
+    start, end = window
+    return {"channel": channel, "clock": device["clock_id"], "tick_ns": profile["tick_ns"],
+            "start": start["tick"], "end": end["tick"],
+            "on_line": start["line"], "off_line": end["line"]}
+
+
 def _pulse_target(target, decoded):
     """Independent fixed-width goal on one reconstructed digital high window."""
     target_width = _legacy_width(target)
@@ -381,6 +396,8 @@ def evaluate_suite(source: Path, *, shot_path=None, profile_path=None, globals_p
     if independent_target is not None:
         checked_target = _exact_high_width(independent_target, profile, decoded if not compare_blockers else [])
         findings.append(checked_target)
+        if profile and not source_gap:
+            evidence["requested_target_window"] = _requested_window_evidence(profile, independent_target, requested)
         if checked_target["status"] == "FAIL":
             target_mismatch = checked_target
     elif profile and "pulse_target" in profile:

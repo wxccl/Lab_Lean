@@ -86,8 +86,9 @@ def _fields(inputs: list[tuple[dict, Source]], *,
             add_gap("GAP-SEQ", reason, message)
             if warning_locations is not None and line is not None:
                 warning_locations["GAP-SEQ"] = {"source_id": record["id"], "line": line}
-                if detail := call_diagnostic(source, line):
-                    warning_locations["call"] = detail
+                if reason == "UNSUPPORTED_SEQUENCE":
+                    if detail := call_diagnostic(source, line):
+                        warning_locations["call"] = detail
     return {"goal": goal, "calibration": calibration, "pulse": pulse, "gaps": gaps}
 
 

@@ -134,6 +134,63 @@ def test_independent_target_respects_legacy_conflict_and_pairing(tmp_path):
     assert evaluate_suite(script, shot_path=shot, **kwargs)["overall"] == "PASS"
 
 
+@pytest.mark.parametrize(("link", "projection", "expected", "field"), [
+    (None, "gate.go_high(100*tick)\ngate.go_low(200*tick)\n", "UNKNOWN", None),
+    (10, "gate.go_high(100*tick)\ngate.go_low(200*tick)\n", "PASS", None),
+    (10, "gate.go_high(101*tick)\ngate.go_low(201*tick)\n", "FAIL", "start"),
+    (20, "gate.go_high(100*tick)\ngate.go_low(200*tick)\n", "FAIL", "tick_ns"),
+    (10, "tick = 1e-7\ngate.go_high(100*tick)\ngate.go_low(200*tick)\n", "FAIL", "tick_ns"),
+])
+def test_study_requires_same_approved_angle_and_compiled_window(tmp_path, capsys, link, projection, expected, field):
+    from lab.cli import main
+
+    script, shot, profile, expanded = _fixture(tmp_path)
+    paper = tmp_path / "method.txt"
+    paper.write_text("Model: resonant square pulse with fixed axis\n"
+                     "Target angle / pi = 0.500 +/- 0.000\n"
+                     "Pi time: [200, 200] tick\n", encoding="utf8")
+    sequence = tmp_path / "pulse.py"
+    sequence.write_text(projection, encoding="utf8")
+    sources = dict(P=paper, M=sequence, R=script, H=shot, C=profile, G=expanded)
+    experiment = {"id": "E", "runs": [
+        {"id": "angle", "kind": "rabi-square-v1", "inputs": {"paper": "P", "sequence": "M"},
+         "binding": {"model_line": 1, "goal_line": 2, "calibration_line": 3,
+                     "channel": "gate", "clock": "prawn.clock0"},
+         "target": {"quantity": "theta_over_pi", "nominal": "1/2", "tolerance": "0",
+                    "quantifier": "forall"}, "require": ["LEAN-001"]},
+        {"id": "gate", "kind": "suite-shot-v1",
+         "inputs": {"script": "R", "shot": "H", "suite_profile": "C", "globals": "G"},
+         "target": {"quantity": "high_width", "channel": "gate", "value": "1000",
+                    "unit": "ns", "tolerance": "0"}, "require": ["SUITE-TARGET"]},
+    ]}
+    if link is not None:
+        experiment["links"] = [{"angle": "angle", "shot": "gate", "tick_ns": link}]
+    manifest = tmp_path / "study.json"
+    manifest.write_text(json.dumps({"schema_version": 1, "profile": "study-v1", "coverage": "declared",
+                                    "id": "demo", "sources": {sid: {"path": path.name,
+                                    "sha256": sha256(path.read_bytes()).hexdigest()}
+                                    for sid, path in sources.items()}, "experiments": [experiment]}),
+                        encoding="utf8")
+    project = tmp_path / "test.lab"
+    assert main(["formalize", str(manifest), "--out", str(project)]) == 0
+    capsys.readouterr()
+    pin = sha256(manifest.read_bytes()).hexdigest()
+    code = main(["check", str(project), "--expect-sha256", pin, "--json"])
+    report = json.loads(capsys.readouterr().out)
+    assert code == report["exit_code"] == {"PASS": 0, "FAIL": 1, "UNKNOWN": 2}[expected]
+    assert report["overall"] == expected
+    assert report["acceptance"]["eligible"] == (code == 0)
+    assert [run["overall"] for run in report["runs"]] == ["PASS", "PASS"]
+    row = next(row for row in report["findings"] if row["id"].endswith(".STUDY-LINK"))
+    assert row["status"] == expected and row["id"] in report["required"]
+    if field:
+        assert report["first_mismatch"] == row
+        assert row["witness"]["field"] == field
+    if field == "start":
+        assert row["locations"][1:] == [{"source_id": "M", "line": 1},
+                                        {"source_id": "R", "line": 3}]
+
+
 def _run(tmp, inputs, expect, *, output="report", connection=None):
     script, shot, profile, expanded = inputs
     protected = (*inputs, connection) if connection else inputs
