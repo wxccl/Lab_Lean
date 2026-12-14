@@ -20,7 +20,7 @@ _LAYOUTS = {
     "suite-shot-v1": ({"script", "shot", "suite_profile", "globals"}, {"connection"},
                       ("SUITE-GLOBALS", "SUITE-PAIR", "SUITE-REQUEST", "SUITE-COMPARE", "SUITE-TARGET")),
     "batch-v1": ({"case"}, {"suite_profile"}, ("BATCH-001", "RESOURCE-001")),
-    "science-v1": ({"case"}, set(), ()),
+    "science-v1": ({"case"}, {"paper"}, ()),
 }
 
 
@@ -246,6 +246,23 @@ def _projection(run, available):
             raise ValueError("声明与时序来源的文件类型不匹配")
         facts = bound_fields(paper_source, sequence_source, run["binding"], paper_id, seq_id)
         model = render_model(facts)
+    if run["kind"] == "science-v1" and run["inputs"]["case"] in available:
+        from .science.quensen import KIND, describe
+
+        case = read_json(available[run["inputs"]["case"]])
+        if isinstance(case, dict) and case.get("kind") == KIND:
+            if set(run["inputs"]) != {"case", "paper"} or run["inputs"]["case"] == run["inputs"]["paper"]:
+                raise ValueError("quensen03302-v1 研究必须分别绑定 case 和论文 PDF")
+            if (case.get("profile") != "science-v1" or type(case.get("schema_version")) is not int
+                    or case["schema_version"] != 1 or set(case) - {"schema_version", "profile", "kind", "spec", "label"}
+                    or "label" in case and not isinstance(case["label"], str)):
+                raise ValueError("quensen03302-v1 案例字段无效")
+            facts = describe(case.get("spec"))
+            paper_id = run["inputs"]["paper"]
+            if paper_id in available and available[paper_id].suffix.lower() != ".pdf":
+                raise ValueError("quensen03302-v1 论文角色必须引用 PDF")
+        elif "paper" in run["inputs"]:
+            raise ValueError("论文 PDF 角色仅适用于 quensen03302-v1")
     return {"run": run, "facts": facts, "model": model}
 
 
@@ -339,6 +356,8 @@ def _evaluate(run, view, available):
 
     if data.get("kind") == "gps-wigner":
         return _diagnostic("SCOPE-001", "UNSUPPORTED", "内含证据文件引用的 GPS 请走原生科学入口")
+    if "paper" in paths:
+        return evaluate_science(paths["case"], data, paper_path=paths["paper"])[0]
     return evaluate_science(paths["case"], data)[0]
 
 
@@ -349,7 +368,7 @@ def _qualify(row, prefix, run):
     aliases = {alias: inputs.get(role, alias) for alias, role in
                (("SCRIPT", "script"), ("SHOT", "shot"), ("PROFILE", "suite_profile"),
                 ("GLOBALS", "globals"), ("CONNECTION", "connection"), ("CASE", "case"),
-                ("BATCH", "case"))}
+                ("BATCH", "case"), ("PAPER", "paper"))}
     aliases["STUDY"] = "@study"
     if run["kind"] == "rabi-square-v1":
         aliases = {"STUDY": "@study"}
@@ -408,7 +427,8 @@ def _evaluate_runs(root, study, available, stale):
         runs.append({"experiment_id": eid, "run_id": run["id"], "kind": run["kind"],
                      "overall": outcome, "technical": leaf.get("technical", "OK"), "required": keys,
                      "first_mismatch": first, "missing": unresolved,
-                     "checked_scope": leaf.get("checked_scope", "PARTIAL")})
+                     "checked_scope": leaf.get("checked_scope", "PARTIAL"),
+                     "first_blocker": next(iter(unresolved), None)})
     return findings, runs, required, missing, used, leaves
 
 
@@ -550,9 +570,10 @@ def check_study(root, expected=None, *, filtered=False):
             "sources": sources, "required": required, "findings": findings, "runs": runs,
             "coverage": {"declared_runs": len(runs), "checked_runs": sum(
                 run["overall"] in {"PASS", "FAIL"} and not run["missing"] for run in runs)},
-            "root_causes": [row["id"] for row in findings if rank.get(row["status"], 3) < 3
-                            or row["id"] in missing],
+            "root_causes": [row["id"] for row in findings if row["id"] in missing
+                            or not row.get("out_of_scope") and rank.get(row["status"], 3) < 3],
             "first_mismatch": next((row for row in findings if row["status"] == "FAIL"), None),
+            "first_blocker": next(iter(missing), None),
             "acceptance": acceptance(required, missing=missing, excluded=excluded, reasons=reasons,
                                      expected=expected, actual=actual, eligible=overall == "PASS",
                                      declared=expected is not None)}

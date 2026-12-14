@@ -4,7 +4,7 @@ build-backend = "setuptools.build_meta"
 
 [project]
 name = "lab-lean"
-version = "0.5.2"
+version = "0.6.0"
 description = "Offline formalization and checking of a bounded labscript research workflow"
 readme = "README.md"
 requires-python = ">=3.10,<3.13"
@@ -18,7 +18,7 @@ where = ["src"]
 
 [tool.setuptools.package-data]
 "lab.check" = ["resources/*.lean"]
-"lab.science" = ["resources/*.lean"]
+"lab.science" = ["resources/*.lean", "resources/quensen-index.json"]
 "lab" = ["schemas/*.json"]
 
 [tool.pytest.ini_options]

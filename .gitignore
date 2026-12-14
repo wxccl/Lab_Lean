@@ -19,3 +19,7 @@ __pycache__/
 *.trace
 *.lab/
 *.report/
+/proofs/quensen/.lake/
+/examples/quensen/*.pdf
+.quensen-trust.json
+/proofs/quensen/.local/

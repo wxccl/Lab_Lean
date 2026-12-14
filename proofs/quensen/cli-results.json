@@ -1,0 +1,69 @@
+[
+  {
+    "case": "missing",
+    "status": "UNKNOWN",
+    "code": 2,
+    "first": "QUENSEN-PAPER",
+    "eligible": false,
+    "required": 26,
+    "reasons": [
+      "SCOPE_NOT_CONFIRMED",
+      "PARTIAL_CHECK"
+    ]
+  },
+  {
+    "case": "unpinned",
+    "status": "UNKNOWN",
+    "code": 2,
+    "first": "QUENSEN-LOCK",
+    "eligible": false,
+    "required": 26,
+    "reasons": [
+      "SCOPE_NOT_CONFIRMED",
+      "PARTIAL_CHECK"
+    ]
+  },
+  {
+    "case": "rejected",
+    "status": "INVALID",
+    "code": 3,
+    "first": null,
+    "eligible": false,
+    "required": 0,
+    "reasons": [
+      "SCOPE_NOT_CONFIRMED",
+      "PARTIAL_CHECK"
+    ]
+  },
+  {
+    "case": "unapproved",
+    "status": "UNKNOWN",
+    "code": 2,
+    "first": null,
+    "eligible": false,
+    "required": 26,
+    "reasons": [
+      "SCOPE_NOT_CONFIRMED"
+    ]
+  },
+  {
+    "case": "math",
+    "status": "PASS",
+    "code": 0,
+    "first": null,
+    "eligible": true,
+    "required": 26,
+    "reasons": []
+  },
+  {
+    "case": "full",
+    "status": "UNKNOWN",
+    "code": 2,
+    "first": "NP03302.Review.E22-GENERAL",
+    "eligible": false,
+    "required": 31,
+    "reasons": [
+      "UNRESOLVED_REQUIRED"
+    ]
+  }
+]

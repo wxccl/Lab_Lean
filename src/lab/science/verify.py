@@ -35,12 +35,18 @@ def _finding(id, status, message, *, evidence_kind, actual=None, witness=None, s
             "locations":[{"source_id":"CASE","span":span}] if span else []}
 
 
-def evaluate_science(case_file: Path, project: dict):
+def evaluate_science(case_file: Path, project: dict, *, paper_path=None):
     if (not isinstance(project,dict) or set(project)-{"schema_version","profile","kind","spec","label"}
             or type(project.get("schema_version")) is not int or project["schema_version"] != 1
             or project.get("profile")!="science-v1"):
         raise ValueError("科学核验需要 science-v1 JSON 文件")
     kind = project.get("kind")
+    if kind == "quensen03302-v1":
+        from .quensen import evaluate
+
+        if "label" in project and not isinstance(project["label"], str):
+            raise ValueError("label 需为文本")
+        return evaluate(case_file, project.get("spec"), paper_path=paper_path), None, None
     if kind == "gps-wigner":
         from .refinement import evaluate_gps
         return evaluate_gps(case_file,project.get("spec"))

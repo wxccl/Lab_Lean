@@ -1,5 +1,9 @@
 # Lab_Lean
 
+**0.6.0 · 可选的量子实验论文证明包**　从密度矩阵和量子算符推到自旋压缩、纠缠见证和理想读出。已审数学子集可独立回放，完整研究仍有未闭合项。原有离线用法保持不变。
+
+[试跑案例](examples/quensen/README.md) · [证明、中文回译与反例](proofs/quensen/README.md) · [实际结果](proofs/quensen/cli-results.json) · [下一位 AI 交接文档](docs/release/QUENSEN_HANDOFF.md)
+
 将论文片段或 Labscript 请求时序整理成形式化项目，再以固定的证明与检查规则验证。另可直接核验 Suite 编译载荷、批次和科学案例。支持范围、复测结果和未闭合项见 [W01–W39 收尾审计](docs/release/AUDIT.md)。
 
 ## 安装

@@ -1,0 +1,6 @@
+{
+  "schema_version": 1,
+  "profile": "science-v1",
+  "kind": "quensen03302-v1",
+  "spec": {"scope": "verified-math", "lock_sha256": "0000000000000000000000000000000000000000000000000000000000000000"}
+}

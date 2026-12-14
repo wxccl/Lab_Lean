@@ -1,0 +1,97 @@
+id	layer	input_or_change	frozen_expected	frozen_first_checkpoint	status	empirical_evidence_missing	evidence_kind
+T001	目标	完整类型与独立目标定义等价	可进入证明审计	声明类型与源摘要	executed_in_named_scope		prior_candidate_source_rebuild_and_kernel
+T002	目标	只证 N=12 却声称任意 N	拒绝量词缩小	全称 N	executed_in_named_scope		prior_candidate_source_rebuild_and_kernel
+T003	目标	把结论作为假设、实例字段或 Good 直接交给顶层	拒绝循环	首个未由原始物理前提导出的字段	executed_in_named_scope		prior_candidate_source_rebuild_and_kernel
+T004	目标	把可分态定义为满足式（28）的态	拒绝同名错义	参考定义展开	executed_in_named_scope		prior_candidate_source_rebuild_and_kernel
+T005	目标	把分解域定义为空集或一律要求 False	拒绝空证	非空性见证	executed_in_named_scope		prior_candidate_source_rebuild_and_kernel
+T006	目标	直接返回 True 或把蕴含方向颠倒	拒绝目标改变	结论方向	executed_in_named_scope		prior_candidate_source_rebuild_and_kernel
+T007	目标	省略证明或依赖未许可公理	证明不可接受	传递公理及第一个引入声明	executed_in_named_scope		prior_candidate_source_rebuild_and_kernel | prior_independent_audit_gate
+T008	目标	只导入需要的文件却没有桥接	不计为物理对应	具体态到矩或传播的映射	executed_in_named_scope		prior_candidate_source_rebuild_and_kernel
+T009	目标	有理点值未嵌实数	实数域结论未闭合	数域	executed_in_named_scope		prior_candidate_source_rebuild_and_kernel
+T010	目标	把独立清单和项目一起篡改	拒绝验收	外部摘要	executed_in_named_scope		prior_candidate_cli | prior_independent_audit_gate
+T011	目标	依赖版本变化却使用旧缓存	拒绝缓存或重新构建	工具链及依赖摘要	executed_in_named_scope		candidate_cli | current_candidate_round2_release_cli
+T012	态	真空 n=0	只评可定义项	禁止除 N	executed_in_named_scope		prior_candidate_source_rebuild_and_kernel | prior_independent_reference
+T013	态	n=1 的秩一态	空交换和，式（28）等号	不得要求满秩	executed_in_named_scope		prior_independent_reference
+T014	态	n=1 的三轴等分布洛赫方向	式（9）不适用	站点数	executed_in_named_scope		prior_candidate_source_rebuild_and_kernel | prior_independent_reference
+T015	态	最大混合态	布洛赫均值零，半正内积可用	混态正性	executed_in_named_scope		prior_independent_reference
+T016	态	迹不为一或严格负本征值	拒绝量子态	归一化或正性	executed_in_named_scope		prior_independent_reference
+T017	态	交换正负基却不变换 Z 和 Y	检出相位约定错	基变换及正 y 态	executed_in_named_scope		prior_candidate_source_rebuild_and_kernel | prior_independent_reference
+T018	态	对不同站点算符换序	应能证明相同	异点对易	executed_in_named_scope		prior_candidate_source_rebuild_and_kernel | prior_independent_reference
+T019	态	误把同站点 X 与 Z 当作对易	应有反例	局域乘积	executed_in_named_scope		prior_candidate_source_rebuild_and_kernel | prior_independent_reference
+T020	态	双粒子单态密度矩阵与置换对易	不得推断处于全对称子空间	支撑投影	executed_in_named_scope		prior_independent_reference
+T021	态	一个分块重复或遗漏一个站点	拒绝分解	双射	executed_in_named_scope		prior_candidate_source_rebuild_and_kernel | prior_independent_reference
+T022	态	N=6,k=3，块大小 2+2+2	应被覆盖	不得要求 3+3 拼接	executed_in_named_scope		prior_candidate_source_rebuild_and_kernel | prior_independent_reference
+T023	态	多种合法分块的凸混合	应被覆盖	分量独立分块	executed_in_named_scope		prior_candidate_source_rebuild_and_kernel | prior_independent_reference
+T024	态	零权重异常分量	不得由总等号推零权重分量性质	正权前提	executed_in_named_scope		prior_independent_reference
+T025	压缩	两正 x 直积	正确比例为一，未检出	严格小于号	executed_in_named_scope		prior_candidate_linked_types | prior_independent_reference
+T026	压缩	同上将分子改成 N−2	错误变体被反驳	配对次数	executed_in_named_scope		prior_independent_reference
+T027	压缩	相反 x 直积	D<0，不适用	正分母	executed_in_named_scope		prior_independent_reference
+T028	压缩	同向 z 直积	D=0，不适用	除法前	executed_in_named_scope		prior_independent_reference
+T029	压缩	理想二粒子 m=0 三重态	D>0、V=0，比例零	有限 dB 单列	executed_in_named_scope		prior_independent_reference
+T030	压缩	把同向 x 直积的单轴二阶矩翻倍	比例错误降为 1/2	横向等价	executed_in_named_scope		prior_candidate_linked_types | prior_independent_reference
+T031	压缩	跨 N 用平均 N 代回式（29）	应检出语义变化	扇区内除法	executed_in_named_scope		prior_candidate_source_rebuild_and_kernel | prior_independent_reference
+T032	压缩	第 2、7 组筛选权重不同	无校正即阻塞总体	共同目标权重	executed_in_named_scope		prior_independent_reference
+T033	深度	四维块交换式漏系数二	在计算基检出	SWAP 展开	executed_in_named_scope		prior_independent_reference
+T034	深度	混态交叉期望改为边缘均值乘积	等权同向 ±x 可反驳	二分相关	executed_in_named_scope		prior_candidate_source_rebuild_and_kernel | prior_independent_reference
+T035	深度	N=12，k=5 调式（4）	不适用	2k≥N	executed_in_named_scope		prior_candidate_source_rebuild_and_kernel | prior_independent_reference
+T036	深度	N=12，k=10 与 11 旧点值	前者越界，后者未检出	点值与置信结论分栏	executed_in_named_scope		current_candidate_source_rebuild_kernel | prior_independent_reference
+T037	深度	N=12，若把点值 11 写成 95% 下界	拒绝结论偷换	统计层	executed_in_named_scope		candidate_cli | current_candidate_round2_release_cli | prior_candidate_cli | prior_candidate_linked_types
+T038	深度	只用全向上态测试式（20）	完全对称不保证指标取一	纵向二阶矩	executed_in_named_scope		prior_independent_reference
+T039	极值	n=1、2、3 的 R	依次为 1/2、2、7/2	奇偶谱	executed_in_named_scope		prior_candidate_source_rebuild_and_kernel | prior_independent_reference
+T040	极值	去掉奇块的 1/4 修正	不能再称相同最大值	取等见证	executed_in_named_scope		prior_candidate_source_rebuild_and_kernel | prior_independent_reference
+T041	极值	N=8,k=4	余数为零且无空块	商余数	executed_in_named_scope		prior_candidate_source_rebuild_and_kernel | prior_independent_reference
+T042	极值	N=11,k=4	两满块一余块，r=3	奇余块	executed_in_named_scope		prior_candidate_source_rebuild_and_kernel | prior_independent_reference
+T043	极值	N=5,k=0	拒绝非法目标	除法定义域	executed_in_named_scope		prior_independent_reference
+T044	极值	奇数 N 声称零磁化本征态	无归一见证	空支撑	executed_in_named_scope		prior_candidate_linked_types | prior_independent_reference
+T045	极值	仅横向平均为零的 ±x 等混	推翻弱化式（27）	缺零支撑	executed_in_named_scope		prior_candidate_source_rebuild_and_kernel | prior_independent_reference
+T046	极值	k=N 调式（22）	不适用	J−K=0	executed_in_named_scope		prior_candidate_source_rebuild_and_kernel | prior_independent_reference
+T047	极值	N=12,k=10 的旧 S	22 根号非法，23 的 u=31/648	两式定义域独立	executed_in_named_scope		current_candidate_round2_release_cli | current_candidate_source_rebuild_kernel | current_independent_exact_depth_controls | current_independent_exact_k10_certificate | prior_candidate_source_rebuild_and_kernel | prior_independent_reference
+T048	极值	k=1 有效域	式（22）退化到（28）	F 的归一化	frozen_plan_conflict_retained		prior_candidate_source_rebuild_and_kernel | prior_independent_reference
+T049	极值	k=2，u 为 0、1 及内点	解析值分别为 0、1/2 及闭式	三重态取等和单态推广	executed_in_named_scope		prior_candidate_source_rebuild_and_kernel | prior_independent_reference
+T050	极值	只在最大自旋上搜索全空间最小值	下界不可采信	扇区覆盖	executed_in_named_scope		candidate_input_gate_only | current_candidate_source_rebuild_kernel | current_independent_reference | prior_candidate_source_rebuild_and_kernel
+T051	极值	k=3 强置压缩方向均值为零	不得当作一般半整数解	变量约束	executed_in_named_scope		prior_independent_reference
+T052	极值	只靠有限采样判断 G 凸	一般原式仍未闭合	凸性证明	executed_in_named_scope		candidate_input_gate_only | current_candidate_source_rebuild_kernel | current_independent_reference
+T053	极值	保守证书成功而原式仍未知	分别出结论	原目标标识	executed_in_named_scope		candidate_cli | current_candidate_round2_release_cli | current_candidate_source_rebuild_kernel | current_independent_exact_depth_controls | current_independent_exact_k10_certificate | prior_candidate_cli | prior_candidate_source_rebuild_and_kernel
+T054	极值	参数矩形漏一格或漏一个允许块	拒绝全称证书	首个未覆盖分片	executed_in_named_scope		candidate_input_gate_only | current_candidate_source_rebuild_kernel | current_independent_exact_depth_controls | current_independent_exact_k10_certificate | current_independent_reference
+T055	极值	LDL 主元为零而耦合未消失	拒绝分解	矩阵等式和零主元	executed_in_named_scope		candidate_input_gate_only | current_candidate_source_rebuild_kernel | current_independent_exact_depth_controls | current_independent_exact_k10_certificate | current_independent_reference | prior_independent_reference
+T056	极值	优化器只给可行态	记录上界，不作下界	证书方向	executed_in_named_scope		candidate_input_gate_only | current_candidate_source_rebuild_kernel | current_independent_reference
+T057	极值	计算达到时间或内存上限	未知并报已覆盖范围	首个未处理格	executed_in_named_scope		candidate_input_gate_only | current_independent_reference
+T058	时序	无脉冲与只有两次交换	均可保数差，不能合并场景	状态与读出分开	executed_in_named_scope		prior_candidate_source_rebuild_and_kernel | prior_independent_reference
+T059	时序	同一全局相位或相位字整圈	应判物理等价	相位商空间	executed_in_named_scope		prior_candidate_source_rebuild_and_kernel | prior_independent_reference
+T060	时序	同持续时间不同起相	可能测不同轴	δ 与参考时钟	executed_in_named_scope		prior_candidate_source_rebuild_and_kernel | prior_independent_reference
+T061	时序	有失谐且增大第一空隙	应核查轴变化	第一空隙自由进动	executed_in_named_scope		prior_candidate_source_rebuild_and_kernel | prior_independent_reference
+T062	时序	第三相位改变但理想末门	数差不变，振幅可变	测量等价范围	executed_in_named_scope		prior_candidate_source_rebuild_and_kernel | prior_independent_reference
+T063	时序	Hz 当作 rad/s	拒绝错误门面积	单位和 2π	executed_in_named_scope		prior_candidate_source_rebuild_and_kernel | prior_independent_reference
+T064	时序	用 2.90 代替方法页 2.94 kHz	定位转录冲突	原文第 8 页	executed_in_named_scope		prior_candidate_source_rebuild_and_kernel | prior_independent_reference
+T065	时序	中门有效宽度与数字高电平直接等同	缺标定不能确认	开关响应	diagnostic_executed_empirical_evidence_missing	measured receiver-switch impulse or step response | effective-width convention and independent Rabi calibration | channel and shot time binding	companion_experimental_local_diagnostic
+T066	时序	删末门、重复首门、交换首中门	逐个识别门数或次序	事件序号与通道	executed_in_named_scope		prior_candidate_source_rebuild_and_kernel | prior_independent_reference
+T067	时序	相邻互斥门重叠一 tick	拒绝或走联合模型	第一重叠区间	executed_in_named_scope		prior_candidate_source_rebuild_and_kernel | prior_independent_reference
+T068	时序	双端舍入导致一周期宽差	按独立时钟策略判定	量化前后端点	executed_in_named_scope		prior_candidate_source_rebuild_and_kernel | prior_independent_reference
+T069	时序	寄存器相同但标定已过期	真实输出缺证	门末端有效期	diagnostic_executed_empirical_evidence_missing	shot and calibration time in a common reference | dated valid interval covering each complete gate | device/channel serial and calibration provenance	companion_experimental_local_diagnostic
+T070	时序	同名通道借用另一批的标定	拒绝错配	来源和设备 ID	diagnostic_executed_empirical_evidence_missing	stable device and channel identity | run or batch identifier | signed mapping from the calibration record to the shot spanning the gate	companion_experimental_local_diagnostic
+T071	时序	历史文件的脚本不匹配	停止该配对路径	脚本来源	diagnostic_executed_empirical_evidence_missing	historical source bytes or digest | the corresponding compiled shot and exact expanded parameters	companion_experimental_local_diagnostic
+T072	时序	从论文图生成模拟载荷冒充原记录	拒绝证据升级	来源类型	diagnostic_executed_empirical_evidence_missing	traceable custody from acquisition to frozen shot export | archived script, expanded parameters and equipment inventory | independent issuance of the evidence digest	companion_experimental_local_diagnostic
+T073	时序	时变相位却只使用面积	需时间有序演化	首个不对易分段	diagnostic_executed_empirical_evidence_missing	phase-update and DDS trigger log | source phase evolution and reset semantics | time-ordered propagation or a verified approximation bound	companion_experimental_local_diagnostic | prior_candidate_source_rebuild_and_kernel | prior_independent_reference
+T074	时序	辅助态泄漏仍将一阶读出直接平方	给 1/8 与 1/16 的反例	不变子空间或二阶交织	executed_in_named_scope		prior_candidate_source_rebuild_and_kernel | prior_independent_reference
+T075	时序	有残余碰撞却套 U 的张量幂	未闭合	多体生成元	diagnostic_executed_empirical_evidence_missing	measured residual collision rates or justified interaction norm envelope | verified geometry and shot-time support | validated N-body evolution model or effect error bound	companion_experimental_local_diagnostic | prior_candidate_source_rebuild_and_kernel | prior_independent_reference
+T076	时序	正负轴翻转，奇数 N	二阶矩不变，宇称反号	宇称谱	executed_in_named_scope		prior_candidate_linked_types | prior_independent_reference
+T077	读出	相同检测 N 来自不同制备 N	不能当作同一扇区	损失及选择	diagnostic_executed_empirical_evidence_missing	source population proxy or known prepared total per shot | paired loss/detection transition probabilities | selection and overflow accounting	companion_experimental_local_diagnostic | prior_independent_reference
+T078	读出	N=3 且 r=0	2m=−3，Π_z=−1	奇偶起点	executed_in_named_scope		prior_candidate_source_rebuild_and_kernel | prior_independent_reference
+T079	读出	同一图像号重复	拒绝重复计数	第一次重复的行号	executed_in_named_scope		prior_independent_reference
+T080	读出	空直方图或单样本方差	归一化或 M−1 估计不可用	有效样本数	executed_in_named_scope		prior_independent_reference
+T081	读出	保留率下界为零	条件矩不能确认	筛选分母	executed_in_named_scope		prior_candidate_source_rebuild_and_kernel | prior_independent_reference
+T082	读出	将逐模式截断与总数截断混同	应给差异或等价证明	式（8）的窗口	executed_in_named_scope		prior_independent_reference
+T083	读出	非负概率总和少一个溢出格	拒绝静默归一	检测核列和	executed_in_named_scope		prior_candidate_linked_types | prior_independent_reference
+T084	读出	未校横向轴但单轴保守界成立	只报弱见证	E7 点值仍未闭合	executed_in_named_scope		prior_candidate_linked_types | prior_independent_reference
+T085	统计	宇称区间跨零	绝对值下界取零	区间运算	executed_in_named_scope		prior_independent_reference
+T086	统计	最坏余量等于零	未严格排除	严格不等号	executed_in_named_scope		prior_independent_reference
+T087	统计	置信区间跨阈值	不能认证越界	联合事件	executed_in_named_scope		prior_independent_reference
+T088	统计	只给重采样比例	不得宣称严格覆盖率	概率定理和采样假设	executed_in_named_scope		candidate_cli | current_candidate_round2_release_cli | prior_candidate_cli
+T089	统计	同一原始表用于训练校准和独立评估	标记证据依赖	拆分方案	diagnostic_executed_empirical_evidence_missing	symbol-independent raw source and batch identities | split frozen before fitting | provenance of transformations to each holdout table	companion_experimental_local_diagnostic | prior_independent_reference
+T090	统计	Fisher 参考格概率为零	普通正支撑推导不适用	极限分支	executed_in_named_scope		prior_independent_reference
+T091	统计	式（6）采用印刷正号	峰形目标需要复核	单分量离心增长	diagnostic_executed_empirical_evidence_missing	author fitting code or an independently documented correction | frozen peak-fit settings and raw fluorescence values	companion_experimental_local_diagnostic | prior_independent_reference
+T092	统计	将约 2% 与最大值或实测损失混同	保留独立争议	模型、参数和实测量	diagnostic_executed_empirical_evidence_missing	actual unwanted-transition Rabi and detuning calibration | effective width and response envelope of that transition | author definition of approximately 2% and independent loss data	companion_experimental_local_diagnostic | prior_independent_reference
+T093	报告	中文漏掉任意、正分母或仅充分	回译验收拒绝	缺失量词或逻辑连接词	executed_in_named_scope		candidate_input_gate_only | current_independent_reference
+T094	报告	同一义务 ID 重复、FAIL 被总 PASS 遮住	报告不可接受	汇总一致性	executed_in_named_scope		candidate_cli | current_independent_reference
+T095	报告	加载旧缓存而更换理论包或校准	必须重算受影响子图	缓存键	executed_in_named_scope		candidate_cli | current_independent_reference
+T096	报告	只有局部诊断或未提供独立摘要	不得获得独立验收资格	声明范围和摘要	executed_in_named_scope		candidate_cli | current_candidate_round2_release_cli | prior_candidate_cli

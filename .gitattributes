@@ -7,3 +7,6 @@ benchmark/dev/*.json text eol=lf
 benchmark/dev/inputs/**/*.txt text eol=lf
 benchmark/dev/inputs/**/*.py text eol=lf
 examples/study/* text eol=lf
+examples/quensen/*.json text eol=lf
+proofs/quensen/** text eol=lf
+src/lab/science/resources/quensen-index.json text eol=lf

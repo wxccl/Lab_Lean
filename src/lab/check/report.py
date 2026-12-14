@@ -42,6 +42,8 @@ def terminal(report: dict[str, Any], explain: str | None = None) -> str:
         lines.append(f"本次检查没有 {explain} 的结论")
     for item in selected:
         lines.append(f'{item["id"]} {item["status"]}  {item["message"]}')
+        if item.get("formula_status"):
+            lines.append(f'  原判据状态  {item["formula_status"]}')
         for location in item["locations"]:
             lines.append("  来源  " + format_location(report, location))
         for key, label in (("expected", "预期"), ("actual", "实际")):
@@ -82,6 +84,8 @@ def report_html(report: dict[str, Any]) -> str:
             ("下一步", item.get("fix")),
             ("复查", item.get("recheck", "—")),
         ]
+        if item.get("formula_status"):
+            fields.insert(0, ("原判据状态", item["formula_status"]))
         proof = item.get("proof_source")
         link = f'<p><a href="{_proof_name(proof)}">经 Lean 核验的源文件</a></p>' if proof else ""
         sections.append(

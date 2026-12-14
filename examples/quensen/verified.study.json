@@ -1,0 +1,40 @@
+{
+  "schema_version": 1,
+  "profile": "study-v1",
+  "id": "np03302-round2-verified",
+  "coverage": "declared",
+  "sources": {
+    "Case": {
+      "path": "verified.case.json",
+      "sha256": "3b4ff44be7fe5104833e4d431a534bd6a196909b7137cdb6bc0965b2f1ce26b6"
+    },
+    "Paper": {
+      "path": "paper.pdf",
+      "sha256": "3ad333a3a16fb5d87ed0b8653e86d342c28241f3fecd02f6d1711e765546094d"
+    }
+  },
+  "experiments": [
+    {
+      "id": "NP03302",
+      "runs": [
+        {
+          "id": "Review",
+          "kind": "science-v1",
+          "inputs": {
+            "case": "Case",
+            "paper": "Paper"
+          },
+          "require": [
+            "E28-SEM",
+            "E22-N12-K10-DOMAIN",
+            "E23-N12-K10-ORIGINAL",
+            "F-ORIGINAL-POLYNOMIAL",
+            "E23-EVEN-NEAR-TOTAL",
+            "E23-N12-K10-ALL-DOMAIN",
+            "E22-N12-K10-LOW-DOMAIN"
+          ]
+        }
+      ]
+    }
+  ]
+}
