@@ -45,7 +45,8 @@ def _predict(x, fit, groups, assumed_drift, assumed_noise):
 
 
 def evaluate_calibration(spec):
-    fields(spec, "seed rounds holdout domain truth noise prediction_tolerance", where="virtual calibration")
+    fields(spec, "seed rounds holdout domain truth noise prediction_tolerance",
+           ("training_ids", "holdout_ids"), where="virtual calibration")
     if type(spec["seed"]) is not int or not 0 <= spec["seed"] < 2**32:
         raise ValueError("seed 需要无符号 32 位整数")
     seed = spec["seed"]
@@ -56,6 +57,16 @@ def evaluate_calibration(spec):
     if sum(map(len, rounds)) > 256:
         raise ValueError("训练点数量超过 256")
     holdout = _points(spec["holdout"], "holdout")
+    if "training_ids" in spec or "holdout_ids" in spec:
+        training_ids, holdout_ids = spec.get("training_ids"), spec.get("holdout_ids")
+        for ids, count in ((training_ids, len(rounds)), (holdout_ids, len(holdout))):
+            if (not isinstance(ids, list) or len(ids) != count
+                    or not all(isinstance(k, str) and k.strip() for k in ids)):
+                raise ValueError("训练轮次和留出样本需各自绑定批次 ID")
+        shared = sorted(set(training_ids).intersection(holdout_ids))
+        if shared:
+            return {"status": "FAIL", "reason": "HOLDOUT_LEAKAGE", "message": "训练与留出批次重叠",
+                    "witness": {"shared_ids": shared}}
     domain = interval(spec["domain"], "domain")
     truth = fields(spec["truth"], "gain offset", ("quadratic",), where="truth")
     gain = rational(truth["gain"], "truth.gain")

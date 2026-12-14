@@ -86,6 +86,54 @@ def _fixture(tmp, *, source=SCRIPT, globals_only=False, line=b"port0/line1",
     return request, shot, conf, expected
 
 
+@pytest.mark.parametrize(("value", "unit", "tolerance", "expected", "delta_ns"), [
+    ("980", "ns", "0", "FAIL", "20"),
+    ("0.98", "us", "0", "FAIL", "20"),
+    ("0.001", "ms", "0", "PASS", None),
+    ("1/1000000", "s", "0", "PASS", None),
+    ("199/2", "tick", "0", "FAIL", "5"),
+    ("980", "ns", "20", "PASS", None),
+])
+def test_independent_target_on_paired_payload(tmp_path, value, unit, tolerance, expected, delta_ns):
+    from lab.suite.verify import evaluate_suite
+
+    script, shot, profile, expanded = _fixture(tmp_path)
+    protected = (script, shot, profile, expanded, tmp_path / "known-ct.h5")
+    original = _hashes(protected)
+    target = {"quantity": "high_width", "channel": "gate", "value": value,
+              "tolerance": tolerance, "unit": unit}
+    report = evaluate_suite(script, shot_path=shot, profile_path=profile, globals_path=expanded,
+                            connection_path=protected[-1], independent_target=target)
+    findings = {row["id"]: row for row in report["findings"]}
+    assert findings["SUITE-COMPARE"]["status"] == "PASS"
+    assert findings["SUITE-TARGET"]["status"] == report["overall"] == expected
+    assert findings["SUITE-TARGET"]["actual"]["width_ns"] == 1000
+    assert report["first_mismatch"] is None
+    if delta_ns is not None:
+        mismatch = report["first_target_mismatch"]
+        assert mismatch["witness"]["delta_ns"] == delta_ns
+        assert mismatch["locations"][-1]["span"] == "/devices/ni/DO[2].port0"
+    assert _hashes(protected) == original
+
+
+def test_independent_target_respects_legacy_conflict_and_pairing(tmp_path):
+    from lab.suite.verify import evaluate_suite
+
+    script, shot, profile, expanded = _fixture(tmp_path)
+    kwargs = {"profile_path": profile, "globals_path": expanded,
+              "independent_target": {"quantity": "high_width", "channel": "gate",
+                                     "value": "1", "tolerance": "0", "unit": "us"}}
+    assert evaluate_suite(script, **kwargs)["overall"] == "UNKNOWN"
+    config = json.loads(profile.read_text(encoding="utf8"))
+    config["pulse_target"] = {"channel": "gate", "width_ticks": 99}
+    profile.write_text(json.dumps(config), encoding="utf8")
+    with pytest.raises(ValueError, match="pulse_target"):
+        evaluate_suite(script, shot_path=shot, **kwargs)
+    config["pulse_target"]["width_ticks"] = 100
+    profile.write_text(json.dumps(config), encoding="utf8")
+    assert evaluate_suite(script, shot_path=shot, **kwargs)["overall"] == "PASS"
+
+
 def _run(tmp, inputs, expect, *, output="report", connection=None):
     script, shot, profile, expanded = inputs
     protected = (*inputs, connection) if connection else inputs
@@ -123,6 +171,16 @@ def test_report_directory_cannot_overwrite_expanded_input(tmp_path):
     report = _run(tmp_path, (script, shot, profile, evidence), 3, output=".")
     assert report["overall"] == "ERROR"
     assert not (tmp_path / "index.html").exists()
+
+
+def test_swapped_bits_retain_the_unchanged_sample_location(tmp_path):
+    files = _fixture(tmp_path)
+    with h5py.File(files[1], "a") as shot:
+        shot["devices/ni/DO"][1] = (4,)
+    first = _run(tmp_path, files, 1)["first_mismatch"]
+    assert first["reason"] == "MISSING" and first["first_tick"] == 100
+    assert first["compiled"]["sample_only"] and first["compiled"]["value"] is False
+    assert first["compiled"]["location"] == "/devices/ni/DO[1].port0"
 
 
 def test_first_difference_is_the_one_tick_digital_edge(tmp_path):

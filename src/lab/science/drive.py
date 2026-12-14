@@ -97,7 +97,19 @@ def _rabi(spec, tolerance):
                   observable="final_sigma_z_minus_population")
     args = [integer for q in (drive,time,detuning,exposure)
             for integer in (q.numerator,q.denominator)]
-    return _finish(actual,tolerance,_proof("RabiExposure",args))
+    proof = _proof("RabiExposure", args)
+    if "reported_probability" in spec:
+        reported = _rat(spec["reported_probability"], "reported_probability")
+        if not 0 <= reported <= 1:
+            raise ValueError("布居概率必须在 [0,1] 内")
+        if abs(float(reported) - analytic) > float(tolerance):
+            missing_tau = (float(drive*drive/angular_square) * math.sin(math.sqrt(float(exposure))/2)**2
+                           if angular_square else 0.0)
+            witness = {"reported": str(reported), "reference": analytic, "hz_as_rad_s": missing_tau,
+                       "consistent_with_missing_2pi": abs(float(reported)-missing_tau) <= float(tolerance)}
+            return _result("FAIL", "POPULATION_MISMATCH", "布居超差，核对角频率 ω = 2π f",
+                           actual=actual, witness=witness, lean=proof)
+    return _finish(actual,tolerance,proof)
 
 
 def _kick(phase):
@@ -198,7 +210,7 @@ def _ramsey(spec, tolerance):
 def evaluate_drive(kind, spec):
     """Validate a single Rabi or Ramsey point and emit exact proof inputs."""
     if kind=="rabi":
-        keys = "drive_hz detuning_hz duration_s tolerance"
+        keys = "drive_hz detuning_hz duration_s tolerance reported_probability"
     elif kind=="ramsey":
         keys = "phase1_turns phase2_turns segments expected_phase_turns tolerance"
     else:

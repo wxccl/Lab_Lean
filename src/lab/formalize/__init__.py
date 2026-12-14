@@ -6,14 +6,15 @@ import json
 from pathlib import Path, PurePosixPath
 
 from lab.ingest.files import IntakeError, Source, collect, read_source, reject_redirection
-from lab.ingest.paper import read_paper
-from lab.ingest.sequence import parse_sequence
+from lab.ingest.paper import read_bound_paper, read_paper
+from lab.ingest.sequence import call_diagnostic, parse_sequence
 
 PROFILE = "rabi-square-v1"
 ROLES = {"paper": "goal", "sequence": "sequence"}
 
 def _fields(inputs: list[tuple[dict, Source]], *,
-            warning_locations: dict[str, dict] | None = None) -> dict:
+            warning_locations: dict[str, dict] | None = None,
+            binding: dict | None = None) -> dict:
     by_role = {role: [] for role in ROLES.values()}
     for record, source in inputs:
         by_role[record["role"]].append((record, source))
@@ -44,12 +45,30 @@ def _fields(inputs: list[tuple[dict, Source]], *,
             add_gap(identifier, "AMBIGUOUS_SOURCE", "存在多个目标来源。请用 --entry 指定文件。候选 " + paper)
     else:
         record, source = paper
-        data = read_paper(source, record["id"])
+        data = (read_paper(source, record["id"]) if binding is None
+                else read_bound_paper(source, record["id"], binding))
+        if warning_locations is not None and data["observations"]:
+            warning_locations["paper"] = data["observations"]
         goal, calibration = data["goal"], data["calibration"]
+
+        def candidate_note(role):
+            found = data["candidates"][role]
+            if not found:
+                return ""
+            spans = ", ".join(f"{source.name[:120]}:{item['line']}" if "line" in item
+                              else f"{source.name[:120]} 第 {item['page']} 页"
+                              for item in found[:6])
+            return f" 未绑定候选 {spans}。"
+
         if goal is None:
-            add_gap("GAP-GOAL", data["goal_reason"], f"{source.name}. 需要一组明确、经独立复核的目标和模型。")
+            add_gap("GAP-GOAL", data["goal_reason"],
+                    f"{source.name}。需要同一声明块内唯一的目标和模型。" + candidate_note("goal"))
         if calibration is None:
-            add_gap("GAP-CAL", data["calibration_reason"], f"{source.name}. 需要一组以 tick 为单位的 π 脉冲时长区间。")
+            add_gap("GAP-CAL", data["calibration_reason"],
+                    f"{source.name}。需要归属于本实验、以 tick 为单位的 π 脉冲时长区间。"
+                    + candidate_note("calibration"))
+            if warning_locations is not None and data["candidates"]["calibration"]:
+                warning_locations["GAP-CAL"] = data["candidates"]["calibration"]
 
     if sequence is None:
         add_gap("GAP-SEQ", "MISSING_SEQUENCE", "补充单通道且无条件分支的数字门控时序。")
@@ -58,11 +77,26 @@ def _fields(inputs: list[tuple[dict, Source]], *,
     else:
         record, source = sequence
         pulse, reason, message, line = parse_sequence(source, record["id"])
+        if pulse is not None and binding is not None and pulse["channel"] != binding.get("channel"):
+            line = pulse["on_location"]["line"]
+            reason = "CHANNEL_BINDING_MISMATCH"
+            message = f"{source.name}:{line}。时序通道 {pulse['channel']} 不符合独立绑定。"
+            pulse = None
         if pulse is None:
             add_gap("GAP-SEQ", reason, message)
             if warning_locations is not None and line is not None:
                 warning_locations["GAP-SEQ"] = {"source_id": record["id"], "line": line}
+                if detail := call_diagnostic(source, line):
+                    warning_locations["call"] = detail
     return {"goal": goal, "calibration": calibration, "pulse": pulse, "gaps": gaps}
+
+
+def bound_fields(paper: Source, sequence: Source, binding: dict, paper_id: str = "S001",
+                 sequence_id: str = "S002") -> dict:
+    """Resolve one declared block and one complete static script."""
+    return _fields([({"id": paper_id, "role": "goal"}, paper),
+                    ({"id": sequence_id, "role": "sequence"}, sequence)], binding=binding)
+
 
 def generate(
     input_path: Path, output: Path, *, entry: str | None = None, profile: str | None = None,
@@ -72,11 +106,13 @@ def generate(
     if profile not in (None, PROFILE):
         raise IntakeError(f"unsupported profile: {profile}")
     sources = collect(input_path)
+    excluded = []
     if entry is not None:
         requested = entry.replace("\\", "/").removeprefix("./")
         selected = next((source for source in sources if source.name == requested), None)
         if selected is None:
             raise IntakeError("--entry must identify a supported path relative to the input")
+        excluded = [source.name for source in sources if source.role == selected.role and source != selected]
         sources = [source for source in sources if source.role != selected.role or source == selected]
 
     inputs = []
@@ -84,11 +120,21 @@ def generate(
         record = {"id": f"S{index:03d}", "path": f"source/{source.name}",
                   "role": ROLES[source.role], "sha256": source.sha256}
         inputs.append((record, source))
-    fields = _fields(inputs)
+    notes = {}
+    fields = _fields(inputs, warning_locations=notes)
+    if "paper" in notes:
+        output.mkdir(parents=True, exist_ok=True)
+        with (output / "observations.json").open("x", encoding="utf-8") as stream:
+            json.dump(notes["paper"], stream, ensure_ascii=False, indent=2)
     records = [record for record, _ in inputs]
     # The CLI owns project-level atomic publication. Refuse existing source copies.
     source_root = output / "source"
     source_root.mkdir(parents=True, exist_ok=False)
+    if entry is not None:
+        with (output / "selection.json").open("x", encoding="utf-8") as stream:
+            json.dump({"selected": [source.name for source in sources], "excluded": excluded},
+                      stream, ensure_ascii=False, indent=2)
+            stream.write("\n")
     for record, source in inputs:
         destination = output.joinpath(*PurePosixPath(record["path"]).parts)
         destination.parent.mkdir(parents=True, exist_ok=True)

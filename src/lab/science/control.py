@@ -102,7 +102,7 @@ def evaluate_control(spec):
     detuning = rational(request["detuning_hz"], "request.detuning_hz")
     unit = transfer["output_unit"]
     command_unit = transfer.get("command_unit", "count")
-    if (step <= 0 or residual < 0 or unit not in ("Hz", "turn")
+    if (step <= 0 or residual < 0 or unit not in ("Hz", "turn", "tick")
             or command_unit not in ("count", "V")):
         raise ValueError("步长、残差或单位无效")
     if "require_unique" in request and type(request["require_unique"]) is not bool:

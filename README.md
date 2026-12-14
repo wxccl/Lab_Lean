@@ -20,7 +20,7 @@ lab check rabi.lab/
 lab check timing.lab/
 ```
 
-单独读取其中一份资料时，能核对已给出的声明和请求。缺少另一侧时，全链路结论仍为 UNKNOWN。为了建立完整的合成例，把两份输入放进同一个目录 `study/`，再运行以下命令。
+声明须放在同一个连续方法块内。单独读取其中一份资料时，能核对已给出的声明和请求。缺少另一侧时，全链路结论仍为 UNKNOWN。为了建立完整的合成例，把两份输入放进同一个目录 `study/`，再运行以下命令。
 
 ```text
 lab formalize study/
@@ -48,6 +48,24 @@ gate.go_low(40 * tick)
 项目内的 `proofs/Model.lean` 用有理数和整数 tick 表达从来源得到的事实。材料齐全时，该文件包含待核验命题。check 会对照冻结事实校验该文件，再从受信模板生成和核验具体证明。
 
 报告写到项目内的 `report/`。命令支持 `--json` 和 `--only CLAIM_ID`。check 的退出码为 0（范围内通过）、1（有确证反例）、2（证据不足或未完成）、3（输入或环境错误）。形式化生成成功返回 0，项目可能含缺口。
+
+## 多实验与独立验收
+
+一篇论文含多项实验时，用已复核的清单逐项指定声明、脚本、标定和目标。清单中每次检查拥有单独的 ID。下例精确验证一个半 π 方脉冲。
+
+```text
+lab formalize examples/study/positive.json --out positive.lab
+lab check positive.lab --expect-sha256 3ae06d9227871a1412b6bafa9040565e0a9a54f9ceef62fa995fcb86cce9139b --json
+```
+
+时序迟一个 tick 时，角度为 51/100 π，Lean 核验目标命题的否定。
+
+```text
+lab formalize examples/study/counterexample.json --out counterexample.lab
+lab check counterexample.lab --expect-sha256 dbc78a8943f08164247ae354ce9fce5d41ff2cc72d5efa573f18c7161c117eca --json
+```
+
+JSON 的 `acceptance.eligible` 用于自动验收。摘要由复核原始目标、来源和必检项的调用方保管。原有单项检查继续报告自己的结果。判定、开放接口与局限见 [study-v1 协议](docs/STUDY.md)。
 
 ## 验证范围
 

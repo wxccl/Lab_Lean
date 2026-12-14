@@ -29,6 +29,10 @@ def read_json(path):
         raise ValueError("JSON 文件不能是符号链接")
     with path.open("rb") as stream:
         data = stream.read(MAX_JSON + 1)
+    return decode_json(data, path.name)
+
+
+def decode_json(data, name):
     if len(data) > MAX_JSON:
         raise ValueError("JSON 文件超过读取上限")
     try:
@@ -36,6 +40,8 @@ def read_json(path):
                           parse_constant=_nonfinite)
     except (RecursionError, UnicodeDecodeError) as exc:
         raise ValueError("JSON 编码或嵌套无效") from exc
+    except ValueError as exc:
+        raise ValueError(f"{name}: {exc}") from exc
 
 
 def write_json(path, value):
@@ -60,8 +66,11 @@ def make_lock(project):
 
 
 def _members(obj, required, field):
-    if not isinstance(obj, dict) or set(obj) != set(required.split()):
-        raise ValueError(f"{field} 的必要字段缺失或存在未支持字段")
+    if not isinstance(obj, dict):
+        raise ValueError(f"{field} 需要对象")
+    keys = set(required.split())
+    if set(obj) != keys:
+        raise ValueError(f"{field} 缺少 {sorted(keys - obj.keys())}，多出 {sorted(obj.keys() - keys)}")
 
 
 def valid_int(value):

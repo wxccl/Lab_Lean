@@ -1,0 +1,50 @@
+{
+  "schema_version": 1,
+  "profile": "study-v1",
+  "id": "counterexample",
+  "coverage": "declared",
+  "sources": {
+    "P": {
+      "path": "method.txt",
+      "sha256": "8d0950ff0271ac2af2bdc9fe6265e9d15da188de354b015ca2e2a74695da28e1"
+    },
+    "T": {
+      "path": "one_tick_late.py",
+      "sha256": "f3ce9110f7b8c1be71818290bb3081943ba7972b6db39c4568fb4cda2df5155d"
+    }
+  },
+  "experiments": [
+    {
+      "id": "pulse",
+      "runs": [
+        {
+          "id": "run1",
+          "kind": "rabi-square-v1",
+          "inputs": {
+            "paper": "P",
+            "sequence": "T"
+          },
+          "binding": {
+            "model_line": 1,
+            "goal_line": 2,
+            "calibration_line": 3,
+            "channel": "gate",
+            "clock": "clock1"
+          },
+          "target": {
+            "quantity": "theta_over_pi",
+            "nominal": "1/2",
+            "tolerance": "0",
+            "quantifier": "forall"
+          },
+          "require": [
+            "SOURCE-001",
+            "TIME-001",
+            "CTRL-002",
+            "LEAN-001"
+          ]
+        }
+      ]
+    }
+  ]
+}

@@ -1,8 +1,10 @@
+import json
 from pathlib import Path
 
 import pytest
 
-from lab.formalize import extract, generate
+from lab.formalize import bound_fields, extract, generate
+from lab.ingest.files import Source
 
 METHODS = (
     "Target angle / pi = 0.300 +/- 0.005\n"
@@ -53,6 +55,54 @@ def test_competing_inputs_need_selection(tmp_path):
     selected = generate(root, tmp_path / "b", entry="b.txt")
     assert selected["goal"]["nominal"] == "2/5"
     assert len(selected["sources"]) == 2
+    assert json.loads((tmp_path / "b" / "selection.json").read_text()) == {
+        "selected": ["b.txt", "gate.py"], "excluded": ["a.txt"]
+    }
+
+@pytest.mark.parametrize("boundary", ["\n", "Experiment 2\n", "# 实验二\n", "Unspecified context\n"])
+@pytest.mark.parametrize("reverse", [False, True])
+def test_cross_context_calibration_cannot_fill_missing_pi_time(tmp_path, boundary, reverse):
+    goal = "\n".join(METHODS.splitlines()[:2]) + "\n"
+    unrelated = "Pi time: [99, 101] tick\n"
+    first, second = (unrelated, goal) if reverse else (goal, unrelated)
+    study = tmp_path / "study"
+    study.mkdir()
+    text_file(study, "paper.txt", first + boundary + second)
+    text_file(study, "gate.py", EDGES)
+    result = generate(study, tmp_path / "out")
+    assert result["goal"]["nominal"] == "3/10"
+    assert result["calibration"] is None
+    gap = next(item for item in result["gaps"] if item["id"] == "GAP-CAL")
+    assert gap["reason"] == "CALIBRATION_OUTSIDE_BLOCK"
+    assert "paper.txt:" in gap["message"]
+
+def test_explicit_lines_cannot_combine_different_blocks():
+    from lab.ingest.paper import read_bound_paper
+    source = Source("paper.txt", (METHODS + "\n# 实验二\n" +
+                    METHODS.replace("0.300", "0.500")).encode(), "paper")
+    keys = ("goal_line", "model_line", "calibration_line")
+    first = read_bound_paper(source, "S001", dict(zip(keys, (1, 2, 3))))
+    second = read_bound_paper(source, "S001", dict(zip(keys, (6, 7, 8))))
+    crossed = read_bound_paper(source, "S001", dict(zip(keys, (1, 2, 8))))
+    assert first["goal"]["nominal"] == "3/10" and first["calibration"]["location"]["line"] == 3
+    assert second["goal"]["nominal"] == "1/2" and second["calibration"]["location"]["line"] == 8
+    assert crossed["calibration"] is None
+
+def test_explicit_channel_binding_requires_the_complete_static_script():
+    source = Source("paper.txt", METHODS.encode(), "paper")
+    binding = {"goal_line": 1, "model_line": 2, "calibration_line": 3, "channel": "gate"}
+    script = Source("gate.py", EDGES.encode(), "sequence")
+    valid = bound_fields(source, script, binding)
+    wrong = bound_fields(source, script, {**binding, "channel": "other"})
+    duplicate = Source("gate.py", (EDGES + EDGES).encode(), "sequence")
+    assert valid["pulse"]["channel"] == "gate"
+    assert wrong["pulse"] is None and wrong["gaps"][-1]["reason"] == "CHANNEL_BINDING_MISMATCH"
+    assert bound_fields(source, duplicate, binding)["gaps"][-1]["reason"] == "NO_SINGLE_PULSE"
+
+def test_repeated_declarations_are_ambiguous_even_when_values_match(tmp_path):
+    source = text_file(tmp_path, "paper.txt", METHODS + METHODS)
+    result = generate(source, tmp_path / "out")
+    assert result["goal"] is None and result["calibration"] is None
 
 def test_source_mutation_rejected(tmp_path):
     source = text_file(tmp_path, "gate.py", EDGES)

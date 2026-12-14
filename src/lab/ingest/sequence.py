@@ -62,6 +62,35 @@ def _number(node: ast.AST, values: dict[str, Amount], text: str, depth: int = 0)
                 return _check_size(node, a.value / b.value, a.in_ticks)
     raise OutsideSubset(node, "无法在支持的范围内将时间换算为精确 tick")
 
+def call_diagnostic(source: Source, line: int) -> dict | None:
+    """Describe a direct, unsupported call without evaluating arguments or callbacks."""
+    tree = ast.parse(source.as_text())
+    assigned = {}
+    for stmt in tree.body:
+        if stmt.lineno > line:
+            break
+        if isinstance(stmt, ast.Assign):
+            for target in stmt.targets:
+                if isinstance(target, ast.Name):
+                    assigned[target.id] = stmt.lineno
+        if stmt.lineno != line or not isinstance(stmt, ast.Expr) or not isinstance(stmt.value, ast.Call):
+            continue
+        call = stmt.value
+        if not isinstance(call.func, ast.Attribute) or not isinstance(call.func.value, ast.Name):
+            continue
+        method = call.func.attr
+        path = f"{call.func.value.id}.{method}"
+        if method in {"add_function", "call_function", "run_function"}:
+            return {"status": "UNSUPPORTED", "call": path, "line": line,
+                    "reason": "UNTRUSTED_CALLBACK", "executed": False}
+        for arg in call.keywords:
+            if arg.arg == "phase" and isinstance(arg.value, ast.Constant) and type(arg.value.value) in (float, int):
+                return {"status": "UNKNOWN", "call": path, "line": line,
+                        "reason": "LITERAL_PHASE", "phase_literal": ast.get_source_segment(source.as_text(), arg.value),
+                        "prior_assignments_not_used_by_phase": assigned}
+    return None
+
+
 def parse_sequence(source: Source, source_id: str) -> tuple[dict | None, str, str, int | None]:
     """Return the pulse or the first known unsupported source line."""
     text = source.as_text()

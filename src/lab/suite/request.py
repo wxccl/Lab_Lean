@@ -9,6 +9,7 @@ import tokenize
 
 MAX_SOURCE_BYTES = 2_000_000
 MAX_TICK = 10**12
+TIME_UNITS_NS = {"ns": 1, "us": 1_000, "ms": 1_000_000, "s": 1_000_000_000}
 
 
 @dataclass(frozen=True)
@@ -79,12 +80,13 @@ def parse_requests(source, tick_ns, *, expanded_globals=None, config=None):
     except (SyntaxError, MemoryError, RecursionError) as exc:
         return [], {"line":getattr(exc, "lineno", None) or 1,
                     "reason":"SOURCE_SYNTAX", "message":"源码无法静态解析"}
-    units = {"tick":tick_ns, "ns":1, "us":1_000, "ms":1_000_000, "s":1_000_000_000}
+    units = {"tick": tick_ns, **TIME_UNITS_NS}
     env = {k: Quantity(Fraction(v, 10**9), True) for k, v in units.items()}
     for k,v in (expanded_globals or {}).items():
         if k not in env and type(v) in (int, float):
             env[k] = _bounded(Quantity(Fraction(str(v))))
     events = []
+    assignments = {}
     stop_tick = None
     for node in tree.body:
         try:
@@ -97,6 +99,7 @@ def parse_requests(source, tick_ns, *, expanded_globals=None, config=None):
                 if name in units or name in {"start","stop"}:
                     raise ValueError("不能覆盖核验时基或时序入口")
                 env[name] = _quantity(node.value, env)
+                assignments[name] = node.lineno
                 continue
             call = node.value if isinstance(node, ast.Expr) else None
             if not isinstance(call, ast.Call) or call.keywords:
@@ -126,6 +129,10 @@ def parse_requests(source, tick_ns, *, expanded_globals=None, config=None):
                 raise ValueError("器件方法超出当前请求侧语法")
             events.append({"channel":f.value.id,"tick":_tick(call.args[0],env,config),
                            "kind":kind,"value":val,"line":call.lineno})
+            bindings = {ref.id: assignments[ref.id] for arg in call.args for ref in ast.walk(arg)
+                        if isinstance(ref, ast.Name) and ref.id in assignments}
+            if bindings:
+                events[-1]["local_bindings"] = bindings
         except (ValueError, ZeroDivisionError, OverflowError, RecursionError) as exc:
             return events, {"line":node.lineno, "reason":"STATIC_REQUEST_UNSUPPORTED",
                             "message":str(exc)}

@@ -16,3 +16,5 @@
 | findings 元素 | id、status、message、locations。可含 witness、evidence_kind、expected、actual、blocked_by、impact、fix、recheck |
 
 有理数采用整数字符串或分数 p/q，正分母。时间采用同一时钟的整数 tick。项目摘要用 UTF-8 的排序 JSON 键、紧凑分隔符和原字符编码计算 SHA-256。每个来源摘要来自快照文件的字节。核验结果不是项目输入字段。源变更后复用旧摘要或仅改项目提取值均不获证。
+
+旧单实例工程保持原字段和命令。跨声明块的参数现在需要独立归属证据。旧快照重查时会复核原文，有冲突时要求重新生成。新报告附加 `acceptance`，旧的 `PASS / FULL` 仍指单实例的局部事实。多实验及严格范围验收见 [study-v1](../../docs/STUDY.md)。

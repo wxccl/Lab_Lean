@@ -2,6 +2,7 @@
 from __future__ import annotations
 
 import html
+from hashlib import sha256
 import json
 import os
 from pathlib import Path
@@ -81,13 +82,30 @@ def report_html(report: dict[str, Any]) -> str:
             ("下一步", item.get("fix")),
             ("复查", item.get("recheck", "—")),
         ]
+        proof = item.get("proof_source")
+        link = f'<p><a href="{_proof_name(proof)}">经 Lean 核验的源文件</a></p>' if proof else ""
         sections.append(
             f'<section id="{esc(item["id"])}"><h2>{esc(item["id"])} '
             f'<span>{esc(item["status"] + badge)}</span></h2>'
             f'<p>{esc(item["message"])}</p><dl>'
             + "".join(f"<dt>{esc(label)}</dt><dd>{esc(value)}</dd>" for label, value in fields)
-            + "</dl></section>"
+            + "</dl>" + link + "</section>"
         )
+    summary = ""
+    if "acceptance" in report:
+        accepted = report["acceptance"]
+        status = "可签收" if accepted["eligible"] else "不可签收"
+        reasons = "、".join(accepted["reasons"])
+        summary = f'<p>验收 · {esc(status)} · {esc(accepted["scope"])} {esc(reasons)}</p>'
+        if accepted["excluded"]:
+            summary += f'<p>未纳入检查 · {esc(accepted["excluded"])}</p>'
+    if report.get("runs"):
+        instances = "".join(
+            f'<li>{esc(run["experiment_id"])}.{esc(run["run_id"])} · {esc(run["overall"])}'
+            + (f' · <a href="#{esc(run["first_mismatch"]["id"])}">首个失配</a>' if run["first_mismatch"] else "")
+            + "</li>" for run in report["runs"]
+        )
+        summary += f"<ul>{instances}</ul>"
     return f"""<!doctype html>
 <html lang="zh-Hans"><meta charset="utf-8"><meta name="viewport" content="width=device-width">
 <title>LabLean 核验报告</title>
@@ -102,20 +120,28 @@ dl{{display:grid;grid-template-columns:auto 1fr;gap:.35rem 1rem}}dd{{margin:0;ov
 <p>{esc(report["overall"])} · {esc(report["checked_scope"])} · 退出码 {esc(report["exit_code"])}</p>
 <p>{esc(report.get("scope", "离线输入、受支持的时序和模型"))}</p>
 <p>范围覆盖离线输入、受支持的时序和模型。真实测量状态见 EMP-001。</p>
+{summary}
 {"".join(sections)}</main></html>
 """
+
+
+def _proof_name(source):
+    return f"proof-{sha256(source.encode('utf-8')).hexdigest()[:16]}.lean"
 
 
 def write_report(directory: Path, report: dict[str, Any]) -> None:
     if directory.is_symlink() or getattr(directory, "is_junction", lambda: False)():
         raise OSError("report directory must be a local directory")
     directory.mkdir(exist_ok=True)
+    for finding in report["findings"]:
+        if source := finding.get("proof_source"):
+            atomic_write(directory / _proof_name(source), source)
     atomic_write(directory / "index.html", report_html(report))
     atomic_write(directory / "report.json", report_text(report))
 
 
 def format_location(report: dict, location: dict) -> str:
-    source = location["source_id"]
+    source = location.get("source_id", "证据")
     path = next((item["path"] for item in report["sources"] if item["id"] == source), source)
     if "line" in location:
         column = f':{location["column"]}' if "column" in location else ""

@@ -122,9 +122,15 @@ def _result(status, reason, message, *, actual=None, witness=None, lean=None):
 def evaluate_measurement(spec):
     """Exact count replay and optional conditional confidence under declared assumptions."""
     keys = {"kernel", "herald_mode", "signal_mode", "herald_count", "joint_counts",
-            "classification_flips", "classification_scope", "min_herald_count", "statistics"}
+            "classification_flips", "classification_scope", "min_herald_count", "statistics", "input_kernel"}
     if not isinstance(spec, dict) or set(spec) - keys:
         raise ValueError("读出输入含不支持的字段")
+    if "input_kernel" in spec:
+        if not all(isinstance(spec.get(k), str) and spec[k] for k in ("input_kernel", "kernel")):
+            raise ValueError("必须声明目标和实际读出核")
+        if spec["input_kernel"] != spec["kernel"]:
+            return _result("FAIL", "KERNEL_MISMATCH", "读出核与指定核不同",
+                           witness={"required": spec["kernel"], "actual": spec["input_kernel"]})
     if spec.get("kernel") != KERNEL:
         return _result("UNKNOWN", "KERNEL_UNSUPPORTED",
                        "当前核只支持有限粒子数旋转宇称",
@@ -133,8 +139,14 @@ def evaluate_measurement(spec):
     if None in roles.values():
         return _result("UNKNOWN", "ROLES_UNKNOWN", "缺少冻结的 herald 或 signal 角色", actual=roles)
     if roles != {"herald": "H", "signal": "S"}:
+        witness = {"herald": "H", "signal": "S"}
+        if roles == {"herald": "S", "signal": "H"} and "herald_count" in spec and "joint_counts" in spec:
+            h = _integer(spec["herald_count"], "herald_count")
+            counts = [(a, b, _integer(n, "count")) for a,b,n in _joint_rows(spec["joint_counts"], "count")]
+            witness["expected_denominator"] = sum(n for a,b,n in counts if a == h)
+            witness["swapped_denominator"] = sum(n for a,b,n in counts if b == h)
         return _result("FAIL", "ROLE_MISMATCH", "herald 和 signal 的定义与冻结角色不符",
-                       actual=roles, witness={"herald": "H", "signal": "S"})
+                       actual=roles, witness=witness)
     h = _integer(spec.get("herald_count"), "herald_count")
     floor = _integer(spec.get("min_herald_count", 1), "min_herald_count")
     if floor == 0:

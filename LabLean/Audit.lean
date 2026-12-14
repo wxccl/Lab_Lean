@@ -16,6 +16,17 @@ example : ¬ (0 ≤ (31 : Int) ∧ 0 < (99 : Int) ∧ (99 : Int) ≤ 101 ∧
       0 ≤ (31 : Int) ∧ 0 < p ∧ 59 * p ≤ 200 * 31 ∧ 200 * 31 ≤ 61 * p) :=
   Angle.counterexample
 
+example : ∀ a b c d w lo hi : Int, Angle.rationalCheck a b c d w lo hi = true →
+    0 ≤ w ∧ 0 < lo ∧ lo ≤ hi ∧
+    ∀ p : Int, lo ≤ p → p ≤ hi →
+      0 ≤ w ∧ 0 < p ∧ a * p ≤ b * w ∧ d * w ≤ c * p :=
+  Angle.rational_sound
+
+example : ¬ (0 ≤ (51 : Int) ∧ 0 < (100 : Int) ∧ (100 : Int) ≤ 100 ∧
+    ∀ p : Int, 100 ≤ p → p ≤ 100 →
+      0 ≤ (51 : Int) ∧ 0 < p ∧ 1 * p ≤ 2 * 51 ∧ 2 * 51 ≤ 1 * p) :=
+  Angle.rational_reject 1 2 1 2 51 100 100 100 (by decide) (by decide) (by decide)
+
 -- Resolve every name at elaboration time and reject unapproved transitive
 -- dependencies, including sorryAx, even when the theorem itself elaborates.
 run_cmd do
@@ -27,6 +38,9 @@ run_cmd do
     ``Angle.reject,
     ``Angle.example_pass,
     ``Angle.counterexample,
+    ``Angle.rational_sound,
+    ``Angle.rational_complete,
+    ``Angle.rational_reject,
     ``Rounding.time_round_nearest,
     ``Suite.flatten_preserves,
     ``Suite.schedule_sound,

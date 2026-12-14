@@ -187,15 +187,26 @@ def _lean(angle: dict, proof_input: tuple | None, facts: dict) -> dict:
     if proof_input is None:
         return _blocked("LEAN-001", "CTRL-002", "LEAN")
     goal = facts["goal"]
-    if (Fraction(goal["nominal"]), Fraction(goal["tolerance"])) != (Fraction(3, 10), Fraction(1, 200)):
-        return _finding("LEAN-001", "UNSUPPORTED", "当前 Lean 模板仅支持 3/10 ± 1/200",
-                        kind="LEAN", locations=[goal["location"]], fix="采用匹配的受信证明模板")
-    audit = prove(*proof_input, model=render_model(facts))
-    return _finding("LEAN-001", audit.status, audit.message, kind="LEAN",
+    nominal, tolerance = Fraction(goal["nominal"]), Fraction(goal["tolerance"])
+    lower, upper = nominal - tolerance, nominal + tolerance
+    model = render_model(facts)
+    if (nominal, tolerance) == (Fraction(3, 10), Fraction(1, 200)):
+        audit = prove(*proof_input, model=model)
+    else:
+        audit = prove(*proof_input, model=model,
+                      bounds=(lower.numerator, lower.denominator, upper.numerator, upper.denominator))
+    if audit.status == "FAIL":
+        return _finding("LEAN-001", "UNKNOWN", audit.message, kind="LEAN",
+                        locations=angle["locations"], actual={**audit.metadata, "proof_status": "FAIL"},
+                        fix="检查声明、类型和依赖公理")
+    finding = _finding("LEAN-001", audit.status, audit.message, kind="LEAN",
                     locations=angle["locations"], actual=audit.metadata,
                     expected="内核接受当前整数区间命题或反例，且公理审计通过",
                     witness=(audit.metadata if audit.status == "FAIL" else None),
                     fix="核对工具链版本和受信模板诊断" if audit.status != "PASS" else "")
+    if audit.source is not None:
+        finding["proof_source"] = audit.source
+    return finding
 
 
 def evaluate(project_dir: Path, project: dict[str, Any], lock: dict[str, Any], *, only: str | None = None) -> dict:
@@ -242,14 +253,38 @@ def evaluate(project_dir: Path, project: dict[str, Any], lock: dict[str, Any], *
         timing = _blocked("TIME-001", "SOURCE-001", "WORKFLOW")
         angle = _blocked("CTRL-002", "TIME-001", "BOUND")
         lean = _blocked("LEAN-001", "CTRL-002", "LEAN")
-    else:
-        source = _finding("SOURCE-001", "PASS", "来源摘要和重新提取的事实一致", kind="SOURCE",
-                          locations=[{"source_id": src["id"]} for src in sources])
-        selection = ({only} | _chain(only)) if only else set(DEPENDENCIES)
-        timing = (_time(facts["pulse"], warning_locations.get("GAP-SEQ"))
-                  if "TIME-001" in selection else None)
-        angle, proof_input = _angle(facts, timing) if "CTRL-002" in selection else (None, None)
-        lean = _lean(angle, proof_input, facts) if "LEAN-001" in selection else None
+        return _finish(source, timing, angle, lean, sources, only)
+    return evaluate_facts(facts, sources, only=only, diagnostics=warning_locations)
+
+
+def evaluate_facts(facts, sources, *, only=None, diagnostics=None):
+    """Check facts just rebuilt from a single source-bound instance."""
+    warning_locations = diagnostics or {}
+    source = _finding("SOURCE-001", "PASS", "来源摘要和重新提取的事实一致", kind="SOURCE",
+                      actual=warning_locations.get("paper"),
+                      locations=[{"source_id": src["id"]} for src in sources])
+    selection = ({only} | _chain(only)) if only else set(DEPENDENCIES)
+    timing = (_time(facts["pulse"], warning_locations.get("GAP-SEQ"))
+              if "TIME-001" in selection else None)
+    if timing and "call" in warning_locations:
+        detail = warning_locations["call"]
+        timing.update(status=detail["status"], actual=detail)
+    angle, proof_input = _angle(facts, timing) if "CTRL-002" in selection else (None, None)
+    lean = _lean(angle, proof_input, facts) if "LEAN-001" in selection else None
+    if angle is not None and angle["status"] == "UNKNOWN" and facts.get("gaps"):
+        angle["actual"] = {"gaps": facts["gaps"]}
+        for gap in facts["gaps"]:
+            for key in ("location", "locations"):
+                locations = gap.get(key) or []
+                angle["locations"].extend([locations] if isinstance(locations, dict) else locations)
+        blocked_calibrations = warning_locations.get("GAP-CAL", [])
+        angle["locations"].extend(
+            {key: row[key] for key in ("source_id", "line", "page", "column") if key in row}
+            for row in blocked_calibrations if "source_id" in row)
+    return _finish(source, timing, angle, lean, sources, only)
+
+
+def _finish(source, timing, angle, lean, sources, only):
     empirical = _finding("EMP-001", "NOT_RUN", "本配置覆盖离线源级核验，未检验真实采集",
                          kind="EMPIRICAL", expected="与 shot 配对的真实测量与仪器记录")
     findings = [row for row in (source, timing, angle, lean, empirical) if row is not None]

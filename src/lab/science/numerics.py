@@ -21,6 +21,17 @@ def threshold_status(lo, hi, threshold):
     return "UNKNOWN"
 
 
+def refinement_evidence(values):
+    """Successive halving at one point only estimates observed convergence."""
+    if len(values) != 3:
+        raise ValueError("需要三组逐次二分的结果")
+    coarse, middle, fine = map(Fraction, values)
+    change = middle - fine
+    return {"status": "UNKNOWN", "claim": "continuous_uniform_bound",
+            "difference_ratio": str((coarse-middle)/change) if change else None,
+            "missing": ["truncation_bound", "unsampled_domain_bound"]}
+
+
 def _atan_bracket(inverse, pairs):
     subtotal = Fraction()
     for term in range(pairs * 2):

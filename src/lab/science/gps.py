@@ -140,6 +140,15 @@ def _clear_sectors(state):
     return sectors
 
 
+def coupling_scope(preparation):
+    target = preparation.get("manifold")
+    origin = preparation.get("coupling_manifold", target)
+    if target != "F1" or origin != target:
+        return {"status": "UNKNOWN", "source": origin, "target": target,
+                "missing": ["local_exchange_model", "local_calibration"]}
+    return {"status": "PASS", "scope": "manifold agreement only"}
+
+
 def simulate_gps(preparation, pulses, readout=None, *, route="matrix"):
     """Return conditional-readout-ready joint probabilities for a declared model."""
     if route not in {"matrix","occupation"}:
@@ -148,6 +157,8 @@ def simulate_gps(preparation, pulses, readout=None, *, route="matrix"):
         raise ValueError("准备段必须是对象")
     if preparation.get("manifold") != "F1":
         raise UnsupportedGPS("GPS 准备模型限定 F=1 交换")
+    if coupling_scope(preparation)["status"] != "PASS":
+        raise UnsupportedGPS("异流形耦合缺少 F=1 本地交换模型与标定，不能直接移用")
     total = preparation.get("total_atoms")
     if type(total) is not int or total < 2:
         raise ValueError("总粒子数需为 2 或以上的整数")

@@ -13,7 +13,7 @@ from .devices import decode_devices, device_dataset_paths
 from .hdf import inspect_h5
 from .ni import decode_ni
 from .profile import pair, read_profile, verify_inventory
-from .request import parse_requests, read_script
+from .request import TIME_UNITS_NS, parse_requests, read_script
 
 # Actual compiler/Worker format used by the end-to-end fixture. Physical
 # clock-mode parameters remain declared inputs to the comparison.
@@ -37,7 +37,8 @@ def _loc(source_id, *, line=None, span=None):
 
 
 def _gap(gap, source_id):
-    return finding(gap["id"],"UNKNOWN",gap["message"],kind="SOURCE",
+    return finding(gap["id"],gap.get("status", "UNKNOWN"),gap["message"],kind="SOURCE",
+                   witness=gap.get("witness"),
                    locations=[_loc(source_id,span=gap.get("location"))],
                    actual=gap["reason"])
 
@@ -111,7 +112,28 @@ def _decode(profile, shot):
         row = _gap(gap,"SHOT")
         row["id"] = f"DEVICE-{i:03d}"
         gaps.append(row)
-    return ni_events, extra, bound, gaps
+    return ni_events, extra, bound, gaps, clocks
+
+
+def _missing_edge_sample(request, profile, clocks, shot):
+    """An unchanged DO sample has no event. Keep its real table location."""
+    if request["kind"] != "digital":
+        return None
+    for device in profile["ni"]:
+        port = device.get("digital", {}).get(request["channel"])
+        if port is None:
+            continue
+        ticks = clocks[device["clock_id"]]
+        if request["tick"] not in ticks[:-1]:
+            return None
+        index = ticks.index(request["tick"])
+        field, line = port.split("/line")
+        dataset = f"/devices/{device['device']}/DO"
+        word = int(shot["tables"][dataset][field][index])
+        return {"channel": request["channel"], "tick": request["tick"], "kind": "digital",
+                "value": bool(word & (1 << int(line))), "word": word, "port": port,
+                "location": f"{dataset}[{index}].{field}", "sample_only": True}
+    return None
 
 
 def _scope(request, bound):
@@ -147,11 +169,100 @@ def _exact_float32(value):
         return False
 
 
+def _legacy_width(target):
+    if (not isinstance(target, dict) or set(target) != {"channel", "width_ticks"}
+            or not isinstance(target["channel"], str) or not target["channel"]
+            or type(target["width_ticks"]) is not int or target["width_ticks"] <= 0):
+        raise ValueError("目标需要数字通道及正整数 width_ticks")
+    return target["width_ticks"]
+
+
+def _high_window(channel, decoded):
+    rows = [r for r in decoded if r["channel"] == channel and r["kind"] == "digital"]
+    levels = [row["value"] for row in rows]
+    if levels not in ([True, False], [False, True, False]):
+        return None
+    return rows[-2], rows[-1]
+
+
+def _pulse_target(target, decoded):
+    """Independent fixed-width goal on one reconstructed digital high window."""
+    target_width = _legacy_width(target)
+    window = _high_window(target["channel"], decoded)
+    if window is None:
+        return finding("SUITE-TARGET", "UNKNOWN", "目标通道缺少唯一完整高电平窗", expected=target)
+    start, end = window
+    width = end["tick"] - start["tick"]
+    matched = width == target_width
+    return finding("SUITE-TARGET", "PASS" if matched else "FAIL", "独立目标和编译脉宽比较",
+                   expected=target, actual={"width_ticks": width},
+                   locations=[_loc("PROFILE", span="/pulse_target"), _loc("SHOT", span=end["location"])],
+                   witness=None if matched else {"start": start["tick"], "end": end["tick"],
+                                                 "delta_ticks": width-target_width})
+
+
+_EXACT_VALUE = re.compile(r"[0-9]{1,20}(?:\.[0-9]{1,20}|/[1-9][0-9]{0,19})?")
+
+
+def validate_independent_target(target):
+    """Validate a declared high-window duration and return exact value and tolerance."""
+    if (not isinstance(target, dict)
+            or set(target) != {"quantity", "channel", "unit", "value", "tolerance"}
+            or target["quantity"] != "high_width"
+            or not isinstance(target["channel"], str)
+            or not 0 < len(target["channel"]) <= 128
+            or not isinstance(target["unit"], str)
+            or target["unit"] not in (*TIME_UNITS_NS, "tick")):
+        raise ValueError("独立目标需要数字通道、high_width 和受支持时间单位")
+    amounts = (target["value"], target["tolerance"])
+    if any(not isinstance(item, str) or not _EXACT_VALUE.fullmatch(item) for item in amounts):
+        raise ValueError("独立目标与容差需要非负有理数字符串")
+    value, tolerance = map(Fraction, amounts)
+    if value <= 0:
+        raise ValueError("独立目标脉宽必须为正")
+    return value, tolerance
+
+
+def _exact_high_width(target, profile, decoded):
+    value, tolerance = validate_independent_target(target)
+    channel, unit = target["channel"], target["unit"]
+    locations = [_loc("STUDY", span="/target")]
+    if profile is not None:
+        tick_ns = profile["tick_ns"]
+        unit_ns = tick_ns if unit == "tick" else TIME_UNITS_NS[unit]
+        if "pulse_target" in profile:
+            legacy = profile["pulse_target"]
+            legacy_ticks = _legacy_width(legacy)
+            if (legacy["channel"] != channel or legacy_ticks * tick_ns != value * unit_ns
+                    or tolerance != 0):
+                raise ValueError("独立目标与配置的 pulse_target 冲突")
+    window = _high_window(channel, decoded)
+    if window is None or profile is None:
+        return finding("SUITE-TARGET", "UNKNOWN", "缺少目标通道唯一完整高电平窗或已配对时基",
+                       locations=locations, expected=target)
+    start, end = window
+    width = end["tick"] - start["tick"]
+    width_ns = width * tick_ns
+    actual = Fraction(width_ns, unit_ns)
+    delta = actual - value
+    matched = abs(delta) <= tolerance
+    locations.append(_loc("SHOT", span=end["location"]))
+    return finding("SUITE-TARGET", "PASS" if matched else "FAIL", "独立目标和编译脉宽精确比较",
+                   locations=locations, expected=target,
+                   actual={"channel": channel, "value": str(actual), "unit": unit,
+                           "width_ticks": width, "width_ns": width_ns},
+                   witness=None if matched else {
+                       "start": start["tick"], "end": end["tick"], "unit": unit, "delta": str(delta),
+                       "delta_ns": str(delta * unit_ns), "delta_ticks": str(delta * unit_ns / tick_ns),
+                   })
+
+
 def _normalized_kind(value):
     return value in {"CONNECTION_MISMATCH","GLOBALS_MISMATCH","VERSION_MISMATCH","SCRIPT_MISMATCH"}
 
 
-def evaluate_suite(source:Path, *, shot_path=None, profile_path=None, globals_path=None, connection_path=None):
+def evaluate_suite(source: Path, *, shot_path=None, profile_path=None, globals_path=None, connection_path=None,
+                   independent_target=None):
     paths = {"SCRIPT":source, "SHOT":shot_path, "PROFILE":profile_path,
              "GLOBALS":globals_path, "CONNECTION":connection_path}
     sources = [{"id":k,"path":p.name} for k,p in paths.items() if p is not None]
@@ -225,7 +336,7 @@ def evaluate_suite(source:Path, *, shot_path=None, profile_path=None, globals_pa
                                    for k,v in CORE_VERSIONS.items()):
         compare_blockers.append("当前 Prawn 与 NI 适配器需要配对的 3.4.2 / 3.3.0")
     if not compare_blockers:
-        decoded, extra, bound, decode_gaps = _decode(profile,shot)
+        decoded, extra, bound, decode_gaps, clocks = _decode(profile,shot)
         findings.extend(decode_gaps)
         if decode_gaps:
             compare_blockers.append("至少一种设备或模式的证据仍不完整")
@@ -243,6 +354,8 @@ def evaluate_suite(source:Path, *, shot_path=None, profile_path=None, globals_pa
                 compare_blockers.append("至少一个通道不在可比较范围内")
             if allowed:
                 mismatch=first_mismatch(allowed,decoded)
+                if mismatch and mismatch["reason"] == "MISSING":
+                    mismatch["compiled"] = _missing_edge_sample(mismatch["requested"], profile, clocks, shot)
             else:
                 compare_blockers.append("没有可比较的请求与载荷通道")
     if source_gap:
@@ -264,15 +377,26 @@ def evaluate_suite(source:Path, *, shot_path=None, profile_path=None, globals_pa
         findings.append(finding("SUITE-COMPARE","PASS","在已声明的缓冲 DO/AO 范围内，独立轨迹一致",
                                 expected={"source_events":len(requested)},
                                 actual={"decoded_effective_events":len(decoded)}))
+    target_mismatch = None
+    if independent_target is not None:
+        checked_target = _exact_high_width(independent_target, profile, decoded if not compare_blockers else [])
+        findings.append(checked_target)
+        if checked_target["status"] == "FAIL":
+            target_mismatch = checked_target
+    elif profile and "pulse_target" in profile:
+        findings.append(_pulse_target(profile["pulse_target"], decoded if not compare_blockers else []))
     if read_script(source)[1] != initial_digest:
         raise ValueError("时序源码在核验期间变化。请重试")
     findings.append(finding("EMP-001","NOT_RUN","核验范围为命令和编译产物。未检验设备装载或实测",
                             kind="EMPIRICAL"))
-    result = next(f["status"] for f in findings if f["id"]=="SUITE-COMPARE")
+    failures = [f["id"] for f in findings if f["status"] == "FAIL"]
+    result = "FAIL" if failures else "PASS"
+    if not failures and any(f["status"] != "PASS" for f in findings if f["id"] != "EMP-001"):
+        result = "UNKNOWN"
     required = [f["id"] for f in findings if f["id"] != "EMP-001"]
     roots = [f["id"] for f in findings if f["status"] == "UNKNOWN" and f["id"]!="SUITE-COMPARE"]
     if result=="FAIL":
-        roots.insert(0,"SUITE-COMPARE")
+        roots = failures + roots
     elif result=="UNKNOWN" and not roots:
         roots.append("SUITE-COMPARE")
     return {"schema_version":1,"profile":"suite-shot-v1","technical":"OK",
@@ -280,4 +404,6 @@ def evaluate_suite(source:Path, *, shot_path=None, profile_path=None, globals_pa
             "exit_code":{"PASS":0,"FAIL":1,"UNKNOWN":2}[result],
             "scope":"已配对编译载荷与受限源码的轨迹一致性",
             "required":required,"findings":findings,"root_causes":roots,"sources":sources,
-            "first_mismatch":mismatch,"evidence":evidence}
+            "first_mismatch":mismatch,
+            **({"first_target_mismatch": target_mismatch} if independent_target is not None else {}),
+            "evidence":evidence}

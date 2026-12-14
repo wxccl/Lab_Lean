@@ -22,6 +22,7 @@ class Audit:
     status: str
     message: str
     metadata: dict
+    source: str | None = None
 
 
 def _run(binary: str, args: list[str], cwd: Path, env: dict) -> subprocess.CompletedProcess:
@@ -55,6 +56,35 @@ end LabLeanGenerated
     return proof + f"\n#print axioms {OBLIGATION}\n"
 
 
+def _rational_application(w: int, lo: int, hi: int, p: int | None,
+                          bounds: tuple[int, int, int, int]) -> str:
+    a, b, c, d = bounds
+    if any(type(n) is not int or abs(n) > 10**40 for n in bounds):
+        raise ValueError("Lean rational bound exceeds the supported range")
+    if b <= 0 or d <= 0 or a * d > c * b:
+        raise ValueError("Lean rational interval is invalid")
+    if any(type(n) is not int or abs(n) > 10**12 for n in (w, lo, hi)):
+        raise ValueError("Lean input is outside the pinned profile")
+    if p is not None and (type(p) is not int or abs(p) > 10**12):
+        raise ValueError("Lean witness is outside the pinned profile")
+    args = " ".join(f"({n} : Int)" for n in (a, b, c, d, w, lo, hi))
+    proposition = f"LabLean.Angle.RationalValid {args}"
+    if p is None:
+        derivation = f"LabLean.Angle.rational_sound {args} (by decide)"
+    else:
+        proposition = f"¬ {proposition}"
+        derivation = (f"LabLean.Angle.rational_reject {args} ({p} : Int) "
+                      "(by decide) (by decide) (by decide)")
+    return f"""
+namespace LabLeanGenerated
+theorem obligation : {proposition} :=
+  {derivation}
+end LabLeanGenerated
+
+#print axioms {OBLIGATION}
+"""
+
+
 def _lean_binary(override: str | None) -> Path | None:
     filename = override or shutil.which("lean")
     if filename is None:
@@ -73,8 +103,10 @@ def _lean_binary(override: str | None) -> Path | None:
     return candidate.resolve() if candidate.is_file() else None
 
 
-def _proof_material(w: int, lo: int, hi: int, p: int | None, model: str | None) -> tuple[str, bytes]:
-    application = _application(w, lo, hi, p)
+def _proof_material(w: int, lo: int, hi: int, p: int | None, model: str | None,
+                    bounds: tuple[int, int, int, int] | None = None) -> tuple[str, bytes]:
+    application = (_application(w, lo, hi, p) if bounds is None else
+                   _rational_application(w, lo, hi, p, bounds))
     template = files("lab.check").joinpath("resources", "Angle.lean").read_bytes()
     source = template.decode("utf-8-sig") + "\n"
     if model is not None:
@@ -86,14 +118,16 @@ def _proof_material(w: int, lo: int, hi: int, p: int | None, model: str | None) 
     return source + application, template
 
 
-def proof_source(w: int, lo: int, hi: int, p: int | None = None, *, model: str | None = None) -> str:
-    """Reproduce the exact Lean input. Model must come from the trusted renderer."""
-    return _proof_material(w, lo, hi, p, model)[0]
+def proof_source(w: int, lo: int, hi: int, p: int | None = None, *,
+                 model: str | None = None, bounds: tuple[int, int, int, int] | None = None) -> str:
+    """Render exact Lean input for [a/b, c/d], or the legacy bound if omitted."""
+    return _proof_material(w, lo, hi, p, model, bounds)[0]
 
 
-def prove(w: int, lo: int, hi: int, p: int | None, *, model: str | None = None) -> Audit:
+def prove(w: int, lo: int, hi: int, p: int | None, *,
+          model: str | None = None, bounds: tuple[int, int, int, int] | None = None) -> Audit:
     try:
-        source, template = _proof_material(w, lo, hi, p, model)
+        source, template = _proof_material(w, lo, hi, p, model, bounds)
     except ValueError:
         return Audit("UNSUPPORTED", "数值超出此 Lean 模板的受支持域", {})
     except OSError:
@@ -106,7 +140,7 @@ def prove(w: int, lo: int, hi: int, p: int | None, *, model: str | None = None) 
         metadata["rendered_model_proposition"] = "LabLeanProject.RequestedAngleWithinBudget"
     message = ("Lean 内核已核验域内反例，反驳模型目标" if p is not None else
                "Lean 内核已证明给定模型和整数标定域内的目标")
-    return Audit("PASS", message, metadata)
+    return Audit("PASS", message, metadata, source)
 
 
 def audit_trusted(source: str, template: bytes, declaration: str = OBLIGATION) -> Audit:
@@ -147,13 +181,20 @@ def audit_trusted(source: str, template: bytes, declaration: str = OBLIGATION) -
         "obligation_sha256": sha256(source.encode("utf-8")).hexdigest(),
     }
     if result.returncode:
+        audit["returncode"] = result.returncode
         audit["diagnostic"] = (result.stdout + result.stderr)[-1500:]
+        if result.returncode < 0 or result.returncode >= 128:
+            return Audit("ERROR", "Lean 进程异常退出", audit)
+        audit["physical_status"] = "UNKNOWN"
         return Audit("FAIL", "Lean 未接受此核验义务", audit)
     prefix = rf"(?m)^'{re.escape(declaration)}' "
     printed = re.search(prefix + r"depends on axioms:\s*\[([^\]]*)\]\s*$", result.stdout)
     no_axioms = re.search(prefix + r"does not depend on any axioms\s*$", result.stdout)
     axioms = sorted(x.strip() for x in printed[1].split(",") if x.strip()) if printed else []
-    if (not printed and not no_axioms) or set(axioms) - ALLOWED_AXIOMS:
-        return Audit("ERROR", "Lean 公理审计结果缺失或超出允许集合", audit)
+    if not printed and not no_axioms:
+        return Audit("ERROR", "Lean 公理审计结果缺失", audit)
     audit["axioms"] = axioms
+    if set(axioms) - ALLOWED_AXIOMS:
+        audit["physical_status"] = "UNKNOWN"
+        return Audit("FAIL", "声明依赖未批准公理", audit)
     return Audit("PASS", "Lean 内核已接受具体核验义务", audit)

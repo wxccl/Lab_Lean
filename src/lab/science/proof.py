@@ -79,6 +79,15 @@ def _instance(payload):
     return source, base, declaration, negated
 
 
+def application_status(audit, required, established):
+    """Report a checked implication separately from its local instantiation."""
+    if audit.status != "PASS":
+        return {"status": audit.status, "message": audit.message}
+    missing = sorted(set(required) - set(established))
+    return {"status": "CONDITIONAL" if missing else "PASS", "missing": missing,
+            "declaration": audit.metadata["declaration"]}
+
+
 def verify_proof(payload):
     try:
         source, template, predicate, negative = _instance(payload)

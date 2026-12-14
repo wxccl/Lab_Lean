@@ -101,7 +101,11 @@ def _dds(tables, name, cfg, clocks):
         minimum = _tick(minimum)
         for t1, t2 in zip(ticks, ticks[1:]):
             if t2 - t1 < minimum:
-                raise ValueError(f"DDS update interval [{t1}, {t2}] is shorter than {minimum} ticks")
+                issue = _gap(name, "DDS_UPDATE_EARLY",
+                             f"DDS update interval [{t1}, {t2}] is shorter than {minimum} ticks", dynamic)
+                issue.update(status="FAIL", witness={"edge": expected_edge, "tick": t2,
+                                                     "earliest_tick": t1 + minimum})
+                return [], [issue]
     channels = cfg.get("channels")
     if (not isinstance(channels, list) or not channels or
         any(type(c) is not int or c not in (0, 1) for c in channels) or
@@ -220,11 +224,45 @@ def plan_awg(rows, trigger_tick):
     return {"channel_durations": cursors, "stop_tick": trigger + max(cursors), "segments": segments}
 
 
+def check_azimuth_mapping(samples, *, phase_only):
+    """Test injectivity at fixed nonzero radius, using exact turns modulo one."""
+    if phase_only is not True:
+        return {"status": "UNKNOWN", "reason": "ALTERNATIVE_ENCODING_UNRESOLVED"}
+    seen = {}
+    comparable = set()
+    for index, row in enumerate(samples):
+        if not isinstance(row, dict) or set(row) != {"radius", "azimuth_turns", "effective_phase_turns"}:
+            raise ValueError("方位行需要半径、输入方位和有效相位")
+        if any(type(v) not in (int, str) or not re.fullmatch(r"-?\d{1,16}(?:/[1-9]\d{0,15})?", str(v))
+               for v in row.values()):
+            raise ValueError("方位数据需要有界有理数")
+        radius = Fraction(row["radius"])
+        if radius <= 0:
+            raise ValueError("方位检验需要正半径")
+        angle = Fraction(row["azimuth_turns"]) % 1
+        key = (radius, Fraction(row["effective_phase_turns"]) % 1)
+        if key in seen and seen[key][1] != angle:
+            first, previous = seen[key]
+            return {"status": "FAIL", "reason": "AZIMUTH_COLLISION",
+                    "witness": {"indices": [first, index], "radius": str(radius),
+                                "angles": [str(previous), str(angle)], "phase": str(key[1])}}
+        seen[key] = (index, angle)
+        comparable.add((radius, angle))
+    distinct = len(comparable) > len({radius for radius, _ in comparable})
+    return {"status": "PASS" if distinct else "UNKNOWN", "scope": "sampled injectivity"}
+
+
 def _awg(tables, name, cfg):
     path = f"/devices/{name}/FUNCTION_TABLE"
     gaps = []
     if "rows" in cfg:
         plan_awg(cfg["rows"], cfg.get("trigger_tick"))
+    if "azimuth_samples" in cfg:
+        mapping = check_azimuth_mapping(cfg["azimuth_samples"], phase_only=cfg.get("phase_only"))
+        if mapping["status"] == "FAIL":
+            issue = _gap(name, mapping["reason"], "不同方位共用相同有效相位", path)
+            issue.update(status="FAIL", witness=mapping["witness"])
+            gaps.append(issue)
     if path in tables:
         table = tables[path]
         _record_table(table, {"t": "f", "name": "SUO", "source": "SUO",
